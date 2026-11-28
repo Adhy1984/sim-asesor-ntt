@@ -6503,6 +6503,53 @@
   flex-shrink: 0;
 }
 
+/* Badge Pulih Setelah 1 Tahun & Subcard Form Sekolah/Asesor 2 (v1.2.02) */
+.etik-pill-pulih {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+.etik-dot-pulih {
+  background: #3b82f6;
+}
+.etik-subcard-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.85rem;
+}
+.etik-subcard-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.etik-partner-apply-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px dashed #93c5fd;
+  font-size: 0.75rem;
+  color: #1e3a8a;
+  cursor: pointer;
+}
+.etik-partner-apply-check input {
+  margin-top: 2px;
+  accent-color: #2563eb;
+}
+
 /* Responsif Mobile */
 @media (max-width: 960px) {
   .etik-kpi-grid {

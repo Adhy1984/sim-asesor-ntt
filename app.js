@@ -7820,10 +7820,89 @@ function getLogsForAsesor(nia, nama) {
 }
 
 /**
- * Menghitung ringkasan poin etik & indikator warna status (Hijau/Kuning/Merah/Hitam) per asesor
+ * Helper Tanggal & Masa Pemulihan 1 Tahun Kode Etik (v1.2.02)
  */
-function getAsesorEthicsSummary(nia, nama) {
-  const logs = getLogsForAsesor(nia, nama);
+function getTodayIsoEtik() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function addOneYearIsoEtik(dateStr) {
+  const clean = String(dateStr || '').trim().slice(0, 10);
+  const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const yr = parseInt(m[1], 10) + 1;
+  const mo = parseInt(m[2], 10);
+  let dy = parseInt(m[3], 10);
+  if (mo === 2 && dy === 29) {
+    const isLeap = (yr % 4 === 0 && yr % 100 !== 0) || (yr % 400 === 0);
+    if (!isLeap) dy = 28;
+  }
+  return String(yr).padStart(4, '0') + '-' + String(mo).padStart(2, '0') + '-' + String(dy).padStart(2, '0');
+}
+
+function extractYearFromDateEtik(dateStr) {
+  const clean = String(dateStr || '').trim();
+  const m = clean.match(/^(\d{4})/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+function isEtikLogRecoveredOnDate(logItem, refIso) {
+  const katBase = normalizeEtikCatBase(logItem && logItem.kategori);
+  if (katBase === 'BERAT') return false;
+  const expIso = addOneYearIsoEtik(logItem && logItem.tanggal);
+  if (!expIso || !refIso) return false;
+  return String(refIso).slice(0, 10) > expIso;
+}
+
+function isEtikLogRelevantInYear(logItem, yearVal) {
+  if (!yearVal || yearVal === 'ALL') return true;
+  const targetY = parseInt(yearVal, 10);
+  if (isNaN(targetY)) return true;
+
+  const katBase = normalizeEtikCatBase(logItem && logItem.kategori);
+  const logY = extractYearFromDateEtik(logItem && logItem.tanggal);
+  if (!logY) return true;
+
+  if (katBase === 'BERAT') return logY <= targetY;
+  const expIso = addOneYearIsoEtik(logItem && logItem.tanggal);
+  const expY = extractYearFromDateEtik(expIso);
+  return logY === targetY || (logY === targetY - 1 && expY === targetY);
+}
+
+function getEtikMonitorEvalMode() {
+  const el = document.getElementById('etikMonitorFilterTahun');
+  return (el && el.value) ? String(el.value).trim() : 'ACTIVE';
+}
+
+function onEtikMonitorYearChange() {
+  ETIK_STATE.monitorPage = 1;
+  updateEtikKpiCards();
+  renderEtikMonitoringTable();
+}
+
+/**
+ * Menghitung ringkasan poin etik & indikator warna status (Hijau/Kuning/Merah/Hitam) per asesor
+ * @param {string|object} evalContext 'ACTIVE' (default, pemulihan 1 thn thd hari ini), 'ALL', '2025'/'2026'/'2027', atau { refDate: 'yyyy-MM-dd' }
+ */
+function getAsesorEthicsSummary(nia, nama, evalContext) {
+  const allLogs = getLogsForAsesor(nia, nama);
+  const mode = evalContext || 'ACTIVE';
+  const todayIso = getTodayIsoEtik();
+
+  const logs = allLogs.filter(function (l) {
+    if (typeof mode === 'object' && mode && mode.refDate) {
+      return !isEtikLogRecoveredOnDate(l, mode.refDate);
+    }
+    if (mode === 'ALL') return true;
+    if (mode === 'ACTIVE') return !isEtikLogRecoveredOnDate(l, todayIso);
+    return isEtikLogRelevantInYear(l, mode);
+  });
+
+  const recoveredCount = allLogs.filter(function (l) {
+    return isEtikLogRecoveredOnDate(l, (typeof mode === 'object' && mode && mode.refDate) ? mode.refDate : todayIso);
+  }).length;
+
   let totalDeduction = 0;
   let ringanCount = 0;
   let sedangCount = 0;
@@ -7873,6 +7952,8 @@ function getAsesorEthicsSummary(nia, nama) {
 
   return {
     logs: logs,
+    allLogs: allLogs,
+    recoveredCount: recoveredCount,
     totalDeduction: totalDeduction,
     sisaPoin: sisaPoin,
     ringanCount: ringanCount,
@@ -7970,10 +8051,11 @@ function populateEtikFilterDropdowns() {
 
 function updateEtikKpiCards() {
   const asesors = getAllBaseAsesorsForEtik();
+  const evalMode = getEtikMonitorEvalMode();
   let cAman = 0, cSp = 0, cSkorsing = 0, cNonaktif = 0;
 
   asesors.forEach(function (a) {
-    const sum = getAsesorEthicsSummary(a.nia, a.nama);
+    const sum = getAsesorEthicsSummary(a.nia, a.nama, evalMode);
     if (sum.statusKey === 'Aman') cAman++;
     else if (sum.statusKey === 'SP BANP') cSp++;
     else if (sum.statusKey === 'Skorsing') cSkorsing++;
@@ -7998,12 +8080,13 @@ function renderEtikMonitoringTable() {
   const q = String((document.getElementById('etikMonitorSearch') && document.getElementById('etikMonitorSearch').value) || '').toLowerCase().trim();
   const fKab = String((document.getElementById('etikMonitorFilterKab') && document.getElementById('etikMonitorFilterKab').value) || '').trim();
   const fStatus = String((document.getElementById('etikMonitorFilterStatus') && document.getElementById('etikMonitorFilterStatus').value) || '').trim();
+  const evalMode = getEtikMonitorEvalMode();
 
   const asesors = getAllBaseAsesorsForEtik();
   const enriched = asesors.map(function (a) {
     return {
       raw: a,
-      sum: getAsesorEthicsSummary(a.nia, a.nama)
+      sum: getAsesorEthicsSummary(a.nia, a.nama, evalMode)
     };
   }).filter(function (entry) {
     const a = entry.raw;
@@ -8022,7 +8105,10 @@ function renderEtikMonitoringTable() {
     return String(x.raw.nama || '').localeCompare(String(y.raw.nama || ''));
   });
 
-  if (countEl) countEl.textContent = 'Menampilkan ' + enriched.length + ' dari ' + asesors.length + ' Asesor';
+  if (countEl) {
+    const yrTag = evalMode === 'ACTIVE' ? '' : (evalMode === 'ALL' ? ' [Semua Riwayat]' : ' [Tahun ' + evalMode + ']');
+    countEl.textContent = 'Menampilkan ' + enriched.length + ' dari ' + asesors.length + ' Asesor' + yrTag;
+  }
 
   const totalItems = enriched.length;
   const pageSize = ETIK_STATE.monitorPageSize;
@@ -8067,6 +8153,7 @@ function renderEtikMonitoringTable() {
             '<span class="etik-dot ' + s.dotClass + '"></span>' +
             '<span>' + escapeHtml(s.statusLabel) + '</span>' +
           '</span>' +
+          (s.recoveredCount > 0 ? '<div style="font-size: 0.66rem; color: #1d4ed8; margin-top: 3px; font-weight: 600;">Pulih 1 Thn (' + s.recoveredCount + ' lama)</div>' : '') +
         '</td>' +
         '<td class="center">' +
           '<div style="display: flex; justify-content: center; gap: 0.35rem;">' +
@@ -8134,21 +8221,24 @@ function getEtikLogFilterValues() {
   const q = String((document.getElementById('etikLogSearch') && document.getElementById('etikLogSearch').value) || '').toLowerCase().trim();
   const fKat = String((document.getElementById('etikLogFilterKat') && document.getElementById('etikLogFilterKat').value) || '').toUpperCase().trim();
   const fSanksi = String((document.getElementById('etikLogFilterSanksi') && document.getElementById('etikLogFilterSanksi').value) || '').trim();
+  const fTahun = String((document.getElementById('etikLogFilterTahun') && document.getElementById('etikLogFilterTahun').value) || '').trim();
   return {
     q: q,
     fKat: fKat,
     fSanksi: fSanksi,
-    hasFilter: Boolean(q || fKat || fSanksi)
+    fTahun: fTahun,
+    hasFilter: Boolean(q || fKat || fSanksi || fTahun)
   };
 }
 
 function getFilteredSkorsingAsesors() {
   const flt = getEtikLogFilterValues();
+  const evalMode = flt.fTahun ? flt.fTahun : 'ACTIVE';
   const asesors = getAllBaseAsesorsForEtik();
   const flagged = [];
 
   asesors.forEach(function (a) {
-    const s = getAsesorEthicsSummary(a.nia, a.nama);
+    const s = getAsesorEthicsSummary(a.nia, a.nama, evalMode);
     if (s.statusKey !== 'Skorsing' && s.statusKey !== 'Nonaktif') return;
 
     if (flt.fSanksi) {
@@ -8172,7 +8262,10 @@ function getFilteredSkorsingAsesors() {
       const mLogs = (s.logs || []).some(function (l) {
         return String(l.idLaporan || '').toLowerCase().includes(flt.q) ||
           String(l.noSuratSp || '').toLowerCase().includes(flt.q) ||
-          String(l.kodeButir || '').toLowerCase().includes(flt.q);
+          String(l.kodeButir || '').toLowerCase().includes(flt.q) ||
+          String(l.namaSekolah || '').toLowerCase().includes(flt.q) ||
+          String(l.npsnSekolah || '').toLowerCase().includes(flt.q) ||
+          String(l.namaAsesor2 || '').toLowerCase().includes(flt.q);
       });
       if (!mNama && !mNia && !mKab && !mSp && !mSanksi && !mLogs) return;
     }
@@ -8186,6 +8279,7 @@ function getFilteredSkorsingAsesors() {
 function getFilteredEtikLogs() {
   const flt = getEtikLogFilterValues();
   return (ETIK_STATE.logs || []).slice().reverse().filter(function (l) {
+    if (flt.fTahun && !isEtikLogRelevantInYear(l, flt.fTahun)) return false;
     if (flt.q) {
       const mId = String(l.idLaporan || '').toLowerCase().includes(flt.q);
       const mNama = String(l.namaAsesor || '').toLowerCase().includes(flt.q);
@@ -8196,7 +8290,10 @@ function getFilteredEtikLogs() {
       const mTemuan = String(l.temuanLapangan || '').toLowerCase().includes(flt.q);
       const mSp = String(l.noSuratSp || '').toLowerCase().includes(flt.q);
       const mSanksi = String(l.jenisSanksi || '').toLowerCase().includes(flt.q);
-      if (!mId && !mNama && !mNia && !mKab && !mButir && !mUraian && !mTemuan && !mSp && !mSanksi) return false;
+      const mSek = String(l.namaSekolah || '').toLowerCase().includes(flt.q);
+      const mNpsn = String(l.npsnSekolah || '').toLowerCase().includes(flt.q);
+      const mAs2 = String(l.namaAsesor2 || '').toLowerCase().includes(flt.q);
+      if (!mId && !mNama && !mNia && !mKab && !mButir && !mUraian && !mTemuan && !mSp && !mSanksi && !mSek && !mNpsn && !mAs2) return false;
     }
     if (flt.fKat && normalizeEtikCatBase(l.kategori) !== flt.fKat) return false;
     if (flt.fSanksi && normalizeEtikLogStatus(l) !== flt.fSanksi) return false;
@@ -8213,9 +8310,11 @@ function resetEtikLogFilters() {
   const elQ = document.getElementById('etikLogSearch');
   const elKat = document.getElementById('etikLogFilterKat');
   const elSanksi = document.getElementById('etikLogFilterSanksi');
+  const elTahun = document.getElementById('etikLogFilterTahun');
   if (elQ) elQ.value = '';
   if (elKat) elKat.value = '';
   if (elSanksi) elSanksi.value = '';
+  if (elTahun) elTahun.value = '';
   applyEtikLogFilters();
 }
 
@@ -8271,20 +8370,34 @@ function renderEtikLogsTable() {
     return;
   }
 
+  const todayIso = getTodayIsoEtik();
   tbody.innerHTML = logs.map(function (l) {
     const katBase = normalizeEtikCatBase(l.kategori);
     const katClass = katBase === 'BERAT' ? 'etik-pill-hitam' : (katBase === 'SEDANG' ? 'etik-pill-merah' : 'etik-pill-kuning');
+    const isRecovered = isEtikLogRecoveredOnDate(l, todayIso);
     const buktiMarkup = (l.linkBukti && l.linkBukti !== '-')
       ? '<a href="' + escapeHtml(l.linkBukti) + '" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="padding: 3px 8px; font-size: 0.7rem; text-decoration: none;">Lihat</a>'
       : '<span style="color: #94a3b8; font-size: 0.72rem;">-</span>';
+    const sekInfo = (l.namaSekolah && l.namaSekolah !== '-')
+      ? '<div style="font-size: 0.7rem; color: #1e40af; margin-top: 2px;">Sekolah: <strong>' + escapeHtml(l.namaSekolah) + '</strong>' + (l.npsnSekolah && l.npsnSekolah !== '-' ? ' (NPSN: ' + escapeHtml(l.npsnSekolah) + ')' : '') + (l.kabSekolah && l.kabSekolah !== '-' ? ' &bull; ' + escapeHtml(l.kabSekolah) : '') + '</div>'
+      : '';
+    const partnerInfo = (l.namaAsesor2 && l.namaAsesor2 !== '-')
+      ? '<div style="font-size: 0.69rem; color: #0f766e; margin-top: 2px;">Pasangan Tim: ' + escapeHtml(l.namaAsesor2) + (l.niaAsesor2 && l.niaAsesor2 !== '-' ? ' (' + escapeHtml(l.niaAsesor2) + ')' : '') + '</div>'
+      : '';
+    const recoveredBadge = isRecovered
+      ? '<div style="margin-top:3px;"><span class="etik-point-pill etik-pill-pulih" style="font-size:0.65rem; padding:1px 6px; margin-top:0; cursor:default;">Pulih (&gt; 1 Thn)</span></div>'
+      : '';
+    const masaInfo = (l.masaSkorsing && l.masaSkorsing !== '-')
+      ? '<div style="font-size: 0.68rem; color: #b91c1c; font-weight: 600; margin-top: 2px;">' + escapeHtml(l.masaSkorsing) + '</div>'
+      : '';
 
     return '<tr style="border-bottom: 1px solid #e2e8f0;">' +
-      '<td><div style="font-family: monospace; font-weight: 700; color: #1d4ed8;">' + escapeHtml(l.idLaporan) + '</div><div style="font-size: 0.7rem; color: #64748b;">' + escapeHtml(l.tanggal) + '</div></td>' +
-      '<td><div style="font-weight: 700; color: #0f172a;">' + escapeHtml(l.namaAsesor) + '</div><div style="font-size: 0.7rem; color: #64748b;">NIA: ' + escapeHtml(l.nia) + ' (' + escapeHtml(l.kabupaten) + ')</div></td>' +
+      '<td><div style="font-family: monospace; font-weight: 700; color: #1d4ed8;">' + escapeHtml(l.idLaporan) + '</div><div style="font-size: 0.7rem; color: #64748b;">' + escapeHtml(l.tanggal) + '</div>' + recoveredBadge + '</td>' +
+      '<td><div style="font-weight: 700; color: #0f172a;">' + escapeHtml(l.namaAsesor) + '</div><div style="font-size: 0.7rem; color: #64748b;">NIA: ' + escapeHtml(l.nia) + ' (' + escapeHtml(l.kabupaten) + ')</div>' + partnerInfo + '</td>' +
       '<td class="center"><span class="etik-point-pill ' + katClass + '" style="margin-top:0; cursor:default;">' + escapeHtml(l.kategori) + '</span></td>' +
-      '<td><div style="font-weight: 700; font-size: 0.74rem; color: #334155;">[' + escapeHtml(l.kodeButir) + '] ' + escapeHtml(l.uraianButir) + '</div><div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">' + escapeHtml(l.temuanLapangan) + '</div></td>' +
+      '<td><div style="font-weight: 700; font-size: 0.74rem; color: #334155;">[' + escapeHtml(l.kodeButir) + '] ' + escapeHtml(l.uraianButir) + '</div>' + sekInfo + '<div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">' + escapeHtml(l.temuanLapangan) + '</div></td>' +
       '<td class="center"><div style="color: #dc2626; font-weight: 800;">-' + Math.abs(l.poinKurang) + '</div><div style="font-size: 0.7rem; color: #475569;">Sisa: ' + l.sisaPoin + '</div></td>' +
-      '<td><div style="font-family: monospace; font-weight: 700; color: #0f172a;">' + escapeHtml(l.noSuratSp) + '</div><div style="font-size: 0.7rem; color: #475569;">' + escapeHtml(l.jenisSanksi) + '</div></td>' +
+      '<td><div style="font-family: monospace; font-weight: 700; color: #0f172a;">' + escapeHtml(l.noSuratSp) + '</div><div style="font-size: 0.7rem; color: #475569;">' + escapeHtml(l.jenisSanksi) + '</div>' + masaInfo + '</td>' +
       '<td class="center">' + buktiMarkup + '</td>' +
       '<td class="center"><button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 0.7rem; color: #dc2626; border-color: #fecaca;" data-id="' + escapeHtml(l.idLaporan) + '" onclick="handleDeleteEtikLog(this)" title="Hapus Catatan Ini">Hapus</button></td>' +
     '</tr>';
@@ -8340,18 +8453,22 @@ function openInputEtikModal(preselectNia, preselectNama) {
   const modal = document.getElementById('modalInputEtik');
   if (!modal) return;
 
-  const sel = document.getElementById('etikInputAsesor');
-  if (sel) {
-    const list = getAllBaseAsesorsForEtik().slice().sort(function (a, b) {
-      return String(a.nama || '').localeCompare(String(b.nama || ''));
-    });
-    let optHtml = '<option value="">-- Pilih Asesor --</option>';
+  const list = getAllBaseAsesorsForEtik().slice().sort(function (a, b) {
+    return String(a.nama || '').localeCompare(String(b.nama || ''));
+  });
+
+  const buildAsesorOpts = function (emptyLbl) {
+    let html = '<option value="">' + emptyLbl + '</option>';
     list.forEach(function (a) {
       const valKey = (a.nia && a.nia !== '-' ? a.nia : '') + '||' + (a.nama || '') + '||' + (a.kabupaten || '-');
-      optHtml += '<option value="' + escapeHtml(valKey) + '">' + escapeHtml(a.nama || '-') + ' (NIA: ' + escapeHtml(a.nia || '-') + ')</option>';
+      html += '<option value="' + escapeHtml(valKey) + '">' + escapeHtml(a.nama || '-') + ' (NIA: ' + escapeHtml(a.nia || '-') + ')</option>';
     });
-    sel.innerHTML = optHtml;
+    return html;
+  };
 
+  const sel = document.getElementById('etikInputAsesor');
+  if (sel) {
+    sel.innerHTML = buildAsesorOpts('-- Pilih Asesor 1 --');
     if (preselectNia || preselectNama) {
       for (let i = 0; i < sel.options.length; i++) {
         const parts = sel.options[i].value.split('||');
@@ -8364,10 +8481,42 @@ function openInputEtikModal(preselectNia, preselectNama) {
     }
   }
 
+  const sel2 = document.getElementById('etikInputAsesor2');
+  if (sel2) {
+    sel2.innerHTML = buildAsesorOpts('-- Tidak Ada / Opsional --');
+    sel2.selectedIndex = 0;
+  }
+  const elNia2 = document.getElementById('etikInputNia2');
+  const elKab2 = document.getElementById('etikInputKab2');
+  const elChk2 = document.getElementById('etikApplyToAsesor2');
+  if (elNia2) elNia2.value = '';
+  if (elKab2) elKab2.value = '';
+  if (elChk2) elChk2.checked = false;
+
+  // Populate Sekolah Datalist dari APP_STATE.items
+  const sekDl = document.getElementById('etikSekolahDatalist');
+  if (sekDl) {
+    const items = (typeof APP_STATE !== 'undefined' && Array.isArray(APP_STATE.items)) ? APP_STATE.items : [];
+    const seen = {};
+    let dlHtml = '';
+    items.forEach(function (s) {
+      const nm = String(s.namaSekolah || '').trim();
+      if (!nm || seen[nm.toUpperCase()]) return;
+      seen[nm.toUpperCase()] = true;
+      dlHtml += '<option value="' + escapeHtml(nm) + '">';
+    });
+    sekDl.innerHTML = dlHtml;
+  }
+  const elSek = document.getElementById('etikInputSekolah');
+  const elNpsn = document.getElementById('etikInputNpsn');
+  const elKabSek = document.getElementById('etikInputKabSekolah');
+  if (elSek) elSek.value = '';
+  if (elNpsn) elNpsn.value = '';
+  if (elKabSek) elKabSek.value = '';
+
   const tglEl = document.getElementById('etikInputTanggal');
   if (tglEl) {
-    const d = new Date();
-    tglEl.value = d.toISOString().split('T')[0];
+    tglEl.value = getTodayIsoEtik();
   }
   const temuanEl = document.getElementById('etikInputTemuan');
   if (temuanEl) temuanEl.value = '';
@@ -8386,6 +8535,35 @@ function openInputEtikModal(preselectNia, preselectNama) {
   switchEtikButirCat('RINGAN');
   recalcEtikFormPreview();
   modal.classList.add('active');
+}
+
+function onEtikSekolahInput(val) {
+  const norm = String(val || '').trim().toUpperCase();
+  if (!norm) return;
+  const items = (typeof APP_STATE !== 'undefined' && Array.isArray(APP_STATE.items)) ? APP_STATE.items : [];
+  const found = items.find(function (s) {
+    return String(s.namaSekolah || '').trim().toUpperCase() === norm;
+  });
+  if (found) {
+    const elNpsn = document.getElementById('etikInputNpsn');
+    const elKabSek = document.getElementById('etikInputKabSekolah');
+    if (elNpsn) elNpsn.value = found.npsn || '';
+    if (elKabSek) elKabSek.value = found.kabSekolah || '';
+  }
+}
+
+function onEtikAsesor2Change() {
+  const sel2 = document.getElementById('etikInputAsesor2');
+  const elNia2 = document.getElementById('etikInputNia2');
+  const elKab2 = document.getElementById('etikInputKab2');
+  if (!sel2 || !sel2.value) {
+    if (elNia2) elNia2.value = '';
+    if (elKab2) elKab2.value = '';
+    return;
+  }
+  const parts = sel2.value.split('||');
+  if (elNia2) elNia2.value = parts[0] || '-';
+  if (elKab2) elKab2.value = parts[2] || '-';
 }
 
 function closeInputEtikModal() {
@@ -8444,6 +8622,8 @@ function recalcEtikFormPreview() {
   }
 
   const sel = document.getElementById('etikInputAsesor');
+  const tglEl = document.getElementById('etikInputTanggal');
+  const refDate = (tglEl && tglEl.value) ? String(tglEl.value).trim() : getTodayIsoEtik();
   let curNia = '', curNama = '';
   if (sel && sel.value) {
     const parts = sel.value.split('||');
@@ -8451,7 +8631,7 @@ function recalcEtikFormPreview() {
     curNama = parts[1] || '';
   }
 
-  const curSummary = getAsesorEthicsSummary(curNia, curNama);
+  const curSummary = getAsesorEthicsSummary(curNia, curNama, { refDate: refDate });
   const elSaldoNow = document.getElementById('etikCalcSaldoNow');
   const elPotongan = document.getElementById('etikCalcPotongan');
   const elSisaAkhir = document.getElementById('etikCalcSisaAkhir');
@@ -8576,13 +8756,18 @@ function handleEtikFileSelect(input) {
 function submitPelanggaranEtik(e) {
   if (e && e.preventDefault) e.preventDefault();
   const sel = document.getElementById('etikInputAsesor');
+  const sel2 = document.getElementById('etikInputAsesor2');
+  const chk2 = document.getElementById('etikApplyToAsesor2');
   const tgl = document.getElementById('etikInputTanggal');
   const temuan = document.getElementById('etikInputTemuan');
   const linkInp = document.getElementById('etikInputLinkBukti');
+  const sekInp = document.getElementById('etikInputSekolah');
+  const npsnInp = document.getElementById('etikInputNpsn');
+  const kabSekInp = document.getElementById('etikInputKabSekolah');
   const btn = document.getElementById('btnSubmitEtik');
 
   if (!sel || !sel.value) {
-    showToast('Silakan pilih asesor terlebih dahulu.', true);
+    showToast('Silakan pilih Asesor 1 terlebih dahulu.', true);
     return;
   }
   const selectedKeys = Object.keys(ETIK_STATE.selectedButirCodes);
@@ -8592,6 +8777,17 @@ function submitPelanggaranEtik(e) {
   }
 
   const parts = sel.value.split('||');
+  const parts2 = (sel2 && sel2.value) ? sel2.value.split('||') : ['', '', ''];
+  const apply2 = Boolean(chk2 && chk2.checked);
+  if (apply2 && !parts2[1]) {
+    showToast('Pilih Asesor 2 terlebih dahulu jika ingin menerapkan sanksi kepada pasangan tim.', true);
+    return;
+  }
+  if (parts2[1] && parts2[1].toUpperCase() === (parts[1] || '').toUpperCase()) {
+    showToast('Asesor 2 tidak boleh sama dengan Asesor 1.', true);
+    return;
+  }
+
   const selectedCats = [];
   const uraianArr = [];
   selectedKeys.forEach(function (k) {
@@ -8604,7 +8800,14 @@ function submitPelanggaranEtik(e) {
     nia: parts[0] || '-',
     namaAsesor: parts[1] || '-',
     kabupaten: parts[2] || '-',
-    tanggal: tgl ? tgl.value : new Date().toISOString().split('T')[0],
+    niaAsesor2: parts2[0] || '-',
+    namaAsesor2: parts2[1] || '-',
+    kabAsesor2: parts2[2] || '-',
+    applyToAsesor2: apply2,
+    npsnSekolah: (npsnInp && npsnInp.value.trim()) || '-',
+    namaSekolah: (sekInp && sekInp.value.trim()) || '-',
+    kabSekolah: (kabSekInp && kabSekInp.value.trim()) || '-',
+    tanggal: tgl ? tgl.value : getTodayIsoEtik(),
     selectedCategories: selectedCats,
     kodeButir: selectedKeys.join(', '),
     uraianButir: uraianArr.join(' | '),
@@ -8631,7 +8834,11 @@ function submitPelanggaranEtik(e) {
         }
         completeTopProgress();
         if (res && res.success) {
-          if (res.record) ETIK_STATE.logs.push(res.record);
+          if (Array.isArray(res.records) && res.records.length > 0) {
+            res.records.forEach(function (r) { ETIK_STATE.logs.push(r); });
+          } else if (res.record) {
+            ETIK_STATE.logs.push(res.record);
+          }
           saveEtikToCache();
           closeInputEtikModal();
           renderAllEtikViews();
@@ -8657,45 +8864,65 @@ function submitPelanggaranEtik(e) {
         btn.innerHTML = '<span>Simpan Laporan &amp; Terbitkan Sanksi</span>';
       }
       completeTopProgress();
-      const curSum = getAsesorEthicsSummary(payload.nia, payload.namaAsesor);
-      const hasB = selectedCats.indexOf('BERAT') !== -1;
-      const hasS = selectedCats.indexOf('SEDANG') !== -1;
-      let kat = hasB ? 'BERAT' : (hasS ? 'SEDANG' : 'RINGAN');
-      const pot = hasB ? 90 : (hasS ? 30 : 10);
-      if (kat === 'RINGAN' && (curSum.ringanCount + 1) % 3 === 0) {
-        kat = (curSum.sedangCount + Math.floor((curSum.ringanCount + 1) / 3) >= 3) ? 'BERAT (Eskalasi)' : 'SEDANG (3x Ringan)';
-      } else if (kat === 'SEDANG' && (curSum.sedangCount + 1 + Math.floor(curSum.ringanCount / 3) >= 3)) {
-        kat = 'BERAT (3x Sedang)';
-      }
-      const sisa = Math.max(0, curSum.sisaPoin - pot);
-      const sw = (sisa === 0 || kat.indexOf('BERAT') !== -1) ? 'Nonaktif' : ((sisa <= 60 || kat.indexOf('SEDANG') !== -1) ? 'Skorsing' : 'SP BANP');
-      const nowStr = new Date().toISOString().slice(0, 7).replace('-', '');
-      const rec = {
-        rowNumber: ETIK_STATE.logs.length + 2,
-        idLaporan: 'ETK-' + nowStr + '-' + String(ETIK_STATE.logs.length + 1).padStart(3, '0'),
-        tanggal: payload.tanggal,
-        nia: payload.nia,
-        namaAsesor: payload.namaAsesor,
-        kabupaten: payload.kabupaten,
-        kategori: kat,
-        kodeButir: payload.kodeButir,
-        uraianButir: payload.uraianButir,
-        poinKurang: pot,
-        sisaPoin: sisa,
-        statusWarna: sw,
-        jenisSanksi: sw === 'Nonaktif' ? 'Usulan Nonaktif SK BAN-PDM' : (sw === 'Skorsing' ? 'Skorsing Visitasi 1 Thn' : 'Surat Peringatan BANP'),
-        noSuratSp: (sw === 'Nonaktif' ? 'SK-NONAKTIF-' : (sw === 'Skorsing' ? 'SKR-BANP-' : 'SP-BANP-')) + nowStr + '-' + String(ETIK_STATE.logs.length + 1).padStart(3, '0'),
-        masaSkorsing: sw === 'Skorsing' ? '1 Tahun Sejak Ditetapkan' : '-',
-        temuanLapangan: payload.temuanLapangan,
-        linkBukti: payload.linkBukti || '-',
-        dicatatOleh: 'Admin',
-        waktuCatat: new Date().toLocaleString('id-ID')
+
+      const buildLocalEntry = function (targetNia, targetNama, targetKab, pNia, pNama, pKab) {
+        const curSum = getAsesorEthicsSummary(targetNia, targetNama, { refDate: payload.tanggal });
+        const hasB = selectedCats.indexOf('BERAT') !== -1;
+        const hasS = selectedCats.indexOf('SEDANG') !== -1;
+        let kat = hasB ? 'BERAT' : (hasS ? 'SEDANG' : 'RINGAN');
+        const pot = hasB ? 90 : (hasS ? 30 : 10);
+        if (kat === 'RINGAN' && (curSum.ringanCount + 1) % 3 === 0) {
+          kat = (curSum.sedangCount + Math.floor((curSum.ringanCount + 1) / 3) >= 3) ? 'BERAT (Eskalasi)' : 'SEDANG (3x Ringan)';
+        } else if (kat === 'SEDANG' && (curSum.sedangCount + 1 + Math.floor(curSum.ringanCount / 3) >= 3)) {
+          kat = 'BERAT (3x Sedang)';
+        }
+        const sisa = Math.max(0, curSum.sisaPoin - pot);
+        const sw = (sisa === 0 || kat.indexOf('BERAT') !== -1) ? 'Nonaktif' : ((sisa <= 60 || kat.indexOf('SEDANG') !== -1) ? 'Skorsing' : 'SP BANP');
+        const expIso = addOneYearIsoEtik(payload.tanggal);
+        const masaStr = sw === 'Skorsing'
+          ? (expIso ? (payload.tanggal + ' s.d. ' + expIso) : '1 Tahun Sejak Kejadian')
+          : (sw === 'SP BANP' ? (expIso ? ('Pemulihan Poin: ' + expIso) : 'Pemulihan 1 Tahun') : 'Usulan Pemberhentian Permanen (SK BAN-PDM)');
+        const nowStr = String(payload.tanggal || getTodayIsoEtik()).slice(0, 7).replace('-', '');
+        const rec = {
+          rowNumber: ETIK_STATE.logs.length + 2,
+          idLaporan: 'ETK-' + nowStr + '-' + String(ETIK_STATE.logs.length + 1).padStart(3, '0'),
+          tanggal: payload.tanggal,
+          nia: targetNia,
+          namaAsesor: targetNama,
+          kabupaten: targetKab,
+          kategori: kat,
+          kodeButir: payload.kodeButir,
+          uraianButir: payload.uraianButir,
+          poinKurang: pot,
+          sisaPoin: sisa,
+          statusWarna: sw,
+          jenisSanksi: sw === 'Nonaktif' ? 'Usulan Nonaktif SK BAN-PDM' : (sw === 'Skorsing' ? 'Skorsing Visitasi 1 Thn' : 'Surat Peringatan BANP'),
+          noSuratSp: (sw === 'Nonaktif' ? 'SK-NONAKTIF-' : (sw === 'Skorsing' ? 'SKR-BANP-' : 'SP-BANP-')) + nowStr + '-' + String(ETIK_STATE.logs.length + 1).padStart(3, '0'),
+          masaSkorsing: masaStr,
+          temuanLapangan: payload.temuanLapangan,
+          linkBukti: payload.linkBukti || '-',
+          dicatatOleh: 'Admin',
+          waktuCatat: new Date().toLocaleString('id-ID'),
+          npsnSekolah: payload.npsnSekolah,
+          namaSekolah: payload.namaSekolah,
+          kabSekolah: payload.kabSekolah,
+          niaAsesor2: pNia || '-',
+          namaAsesor2: pNama || '-',
+          kabAsesor2: pKab || '-'
+        };
+        ETIK_STATE.logs.push(rec);
+        return rec;
       };
-      ETIK_STATE.logs.push(rec);
+
+      const firstRec = buildLocalEntry(payload.nia, payload.namaAsesor, payload.kabupaten, payload.niaAsesor2, payload.namaAsesor2, payload.kabAsesor2);
+      if (payload.applyToAsesor2 && payload.namaAsesor2 && payload.namaAsesor2 !== '-') {
+        buildLocalEntry(payload.niaAsesor2, payload.namaAsesor2, payload.kabAsesor2, payload.nia, payload.namaAsesor, payload.kabupaten);
+      }
+
       saveEtikToCache();
       closeInputEtikModal();
       renderAllEtikViews();
-      showToast('Laporan ' + rec.idLaporan + ' tersimpan (Mode Lokal).');
+      showToast('Laporan ' + firstRec.idLaporan + (payload.applyToAsesor2 ? ' (Tim 2 Asesor)' : '') + ' tersimpan (Mode Lokal).');
     }, 200);
   }
 }
@@ -8741,7 +8968,9 @@ function openRiwayatEtikModal(nia, nama) {
   const modal = document.getElementById('modalRiwayatEtik');
   if (!modal) return;
 
-  const s = getAsesorEthicsSummary(nia, nama);
+  const evalMode = getEtikMonitorEvalMode();
+  const s = getAsesorEthicsSummary(nia, nama, evalMode);
+  const fullList = s.allLogs || s.logs || [];
   const titleEl = document.getElementById('riwayatEtikNama');
   const metaEl = document.getElementById('riwayatEtikMeta');
   const sumBox = document.getElementById('riwayatEtikSummaryBox');
@@ -8749,41 +8978,48 @@ function openRiwayatEtikModal(nia, nama) {
   const addBtn = document.getElementById('btnRiwayatAddViolation');
 
   if (titleEl) titleEl.textContent = nama || 'Detail Riwayat Kode Etik';
-  if (metaEl) metaEl.textContent = 'NIA: ' + (nia || '-') + ' | Status: ' + s.statusLabel;
+  if (metaEl) metaEl.textContent = 'NIA: ' + (nia || '-') + ' | Status: ' + s.statusLabel + (s.recoveredCount > 0 ? ' (Pulih 1 Thn: ' + s.recoveredCount + ' riwayat lama)' : '');
 
   if (sumBox) {
     const pct = Math.round((s.sisaPoin / 90) * 100);
     sumBox.innerHTML =
       '<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">' +
         '<div>' +
-          '<div style="font-size: 0.74rem; color: #64748b; font-weight: 700;">SALDO POIN KODE ETIK SAAT INI</div>' +
+          '<div style="font-size: 0.74rem; color: #64748b; font-weight: 700;">SALDO POIN KODE ETIK (' + (evalMode === 'ACTIVE' ? 'AKTIF SAAT INI' : (evalMode === 'ALL' ? 'HISTORIS TOTAL' : 'TAHUN ' + evalMode)) + ')</div>' +
           '<div style="font-size: 1.5rem; font-weight: 800; color: #0f172a;">' + s.sisaPoin + ' <span style="font-size: 0.9rem; color: #64748b; font-weight: 600;">/ 90 Poin</span></div>' +
         '</div>' +
         '<span class="etik-point-pill ' + s.pillClass + '" style="font-size: 0.78rem; padding: 5px 12px; cursor: default;"><span class="etik-dot ' + s.dotClass + '"></span>' + escapeHtml(s.statusLabel) + '</span>' +
       '</div>' +
       '<div class="etik-poin-bar-bg" style="margin-top: 0.5rem;"><div class="etik-poin-bar-fill" style="width: ' + pct + '%; background: ' + s.barColor + ';"></div></div>' +
       '<div style="display: flex; gap: 1rem; margin-top: 0.65rem; font-size: 0.76rem; color: #334155; flex-wrap: wrap;">' +
-        '<span>Pelanggaran Ringan: <strong>' + s.ringanCount + '</strong></span>' +
-        '<span>Pelanggaran Sedang: <strong>' + s.sedangCount + '</strong></span>' +
-        '<span>Pelanggaran Berat: <strong>' + s.beratCount + '</strong></span>' +
+        '<span>Ringan Aktif: <strong>' + s.ringanCount + '</strong></span>' +
+        '<span>Sedang Aktif: <strong>' + s.sedangCount + '</strong></span>' +
+        '<span>Berat: <strong>' + s.beratCount + '</strong></span>' +
+        '<span>Pulih (&gt;1 Thn): <strong style="color:#1d4ed8;">' + s.recoveredCount + '</strong></span>' +
         '<span>Sanksi Aktif: <strong>' + escapeHtml(s.latestSanction) + '</strong></span>' +
       '</div>';
   }
 
   if (tbody) {
-    if (s.logs.length === 0) {
+    if (fullList.length === 0) {
       tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: #059669; font-weight: 600;">Bersih: Belum ada catatan pelanggaran kode etik (Saldo Penuh 90/90).</td></tr>';
     } else {
-      tbody.innerHTML = s.logs.slice().reverse().map(function (l) {
-        const katClass = l.kategori === 'BERAT' ? 'etik-pill-hitam' : (l.kategori === 'SEDANG' ? 'etik-pill-merah' : 'etik-pill-kuning');
+      const todayIso = getTodayIsoEtik();
+      tbody.innerHTML = fullList.slice().reverse().map(function (l) {
+        const katBase = normalizeEtikCatBase(l.kategori);
+        const katClass = katBase === 'BERAT' ? 'etik-pill-hitam' : (katBase === 'SEDANG' ? 'etik-pill-merah' : 'etik-pill-kuning');
+        const isRec = isEtikLogRecoveredOnDate(l, todayIso);
         const bLink = (l.linkBukti && l.linkBukti !== '-')
           ? '<a href="' + escapeHtml(l.linkBukti) + '" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 700;">Buka</a>'
           : '-';
-        return '<tr style="border-bottom: 1px solid #e2e8f0;">' +
-          '<td><div style="font-family: monospace; font-weight: 700;">' + escapeHtml(l.idLaporan) + '</div><div style="font-size: 0.7rem; color: #64748b;">' + escapeHtml(l.tanggal) + '</div></td>' +
+        const sekTxt = (l.namaSekolah && l.namaSekolah !== '-') ? '<div style="font-size:0.7rem; color:#1e40af; margin-top:2px;">Sekolah: <strong>' + escapeHtml(l.namaSekolah) + '</strong>' + (l.npsnSekolah && l.npsnSekolah !== '-' ? ' (' + escapeHtml(l.npsnSekolah) + ')' : '') + '</div>' : '';
+        const timTxt = (l.namaAsesor2 && l.namaAsesor2 !== '-') ? '<div style="font-size:0.69rem; color:#0f766e;">Tim Pasangan: ' + escapeHtml(l.namaAsesor2) + '</div>' : '';
+        const recPill = isRec ? '<div style="margin-top:3px;"><span class="etik-point-pill etik-pill-pulih" style="font-size:0.64rem; padding:1px 6px; margin-top:0; cursor:default;">Pulih (&gt;1 Thn)</span></div>' : '';
+        return '<tr style="border-bottom: 1px solid #e2e8f0;' + (isRec ? ' opacity: 0.78;' : '') + '">' +
+          '<td><div style="font-family: monospace; font-weight: 700;">' + escapeHtml(l.idLaporan) + '</div><div style="font-size: 0.7rem; color: #64748b;">' + escapeHtml(l.tanggal) + '</div>' + recPill + '</td>' +
           '<td class="center"><span class="etik-point-pill ' + katClass + '" style="margin-top:0; cursor:default;">' + escapeHtml(l.kategori) + '</span></td>' +
-          '<td><strong>' + escapeHtml(l.kodeButir) + '</strong><div style="font-size: 0.72rem; color: #475569;">' + escapeHtml(l.temuanLapangan) + '</div></td>' +
-          '<td class="center" style="color: #dc2626; font-weight: 800;">-' + Math.abs(l.poinKurang) + '</td>' +
+          '<td><strong>' + escapeHtml(l.kodeButir) + '</strong>' + sekTxt + timTxt + '<div style="font-size: 0.72rem; color: #475569;">' + escapeHtml(l.temuanLapangan) + '</div></td>' +
+          '<td class="center" style="color: ' + (isRec ? '#1d4ed8' : '#dc2626') + '; font-weight: 800;">-' + Math.abs(l.poinKurang) + (isRec ? '<div style="font-size:0.65rem;">(Pulih)</div>' : '') + '</td>' +
           '<td><div style="font-family: monospace; font-weight: 700;">' + escapeHtml(l.noSuratSp) + '</div><div style="font-size: 0.7rem; color: #475569;">' + escapeHtml(l.jenisSanksi) + '</div></td>' +
           '<td class="center">' + bLink + '</td>' +
         '</tr>';
@@ -8983,12 +9219,14 @@ function exportEtikToExcel() {
 
   const wb = XLSX.utils.book_new();
   const flt = getEtikLogFilterValues();
+  const evalMode = flt.fTahun ? flt.fTahun : getEtikMonitorEvalMode();
   const asesors = getAllBaseAsesorsForEtik();
+  const todayIso = getTodayIsoEtik();
 
   // Sheet 1: Rekapitulasi Poin & Status Etik Seluruh Asesor
-  const rekapRows = [['No', 'NIA', 'Nama Asesor', 'Kabupaten / Kota', 'Sisa Poin (Modal 90)', 'Pelanggaran Ringan', 'Pelanggaran Sedang', 'Pelanggaran Berat', 'Status Etik', 'Sanksi Terakhir', 'No. Surat SP/SK']];
+  const rekapRows = [['No', 'NIA', 'Nama Asesor', 'Kabupaten / Kota', 'Sisa Poin (Modal 90)', 'Pelanggaran Ringan', 'Pelanggaran Sedang', 'Pelanggaran Berat', 'Riwayat Pulih (>1 Thn)', 'Status Etik', 'Sanksi Terakhir', 'No. Surat SP/SK']];
   asesors.forEach(function (a, idx) {
-    const s = getAsesorEthicsSummary(a.nia, a.nama);
+    const s = getAsesorEthicsSummary(a.nia, a.nama, evalMode);
     rekapRows.push([
       idx + 1,
       a.nia || '-',
@@ -8998,6 +9236,7 @@ function exportEtikToExcel() {
       s.ringanCount,
       s.sedangCount,
       s.beratCount,
+      s.recoveredCount,
       s.statusLabel,
       s.latestSanction,
       s.latestSpNo
@@ -9007,13 +9246,16 @@ function exportEtikToExcel() {
   XLSX.utils.book_append_sheet(wb, wsRekap, 'Monitoring Poin Asesor');
 
   // Sheet 2: Log Pelanggaran & Arsip SP (mengikuti filter aktif bila ada)
-  const logRows = [['ID Laporan', 'Tanggal', 'NIA', 'Nama Asesor', 'Kabupaten', 'Kategori', 'Kode Butir', 'Uraian Butir', 'Potongan Poin', 'Sisa Poin', 'Status Poin', 'No. Surat SP/SK', 'Masa Skorsing', 'Jenis Sanksi', 'Temuan Lapangan', 'Link Bukti']];
+  const logRows = [['ID Laporan', 'Tanggal', 'NIA', 'Nama Asesor', 'Kabupaten', 'NPSN Sekolah', 'Sekolah Visitasi', 'Kab. Sekolah', 'NIA Asesor 2', 'Nama Asesor 2', 'Kategori', 'Kode Butir', 'Uraian Butir', 'Potongan Poin', 'Sisa Poin', 'Status Poin', 'Status Pemulihan 1 Thn', 'No. Surat SP/SK', 'Masa Skorsing / Berlaku', 'Jenis Sanksi', 'Temuan Lapangan', 'Link Bukti']];
   const exportLogs = flt.hasFilter ? getFilteredEtikLogs().slice().reverse() : (ETIK_STATE.logs || []);
   exportLogs.forEach(function (l) {
+    const recLabel = isEtikLogRecoveredOnDate(l, todayIso) ? 'Pulih (> 1 Tahun)' : 'Masih Berlaku';
     logRows.push([
-      l.idLaporan, l.tanggal, l.nia, l.namaAsesor, l.kabupaten, l.kategori,
-      l.kodeButir, l.uraianButir, '-' + Math.abs(l.poinKurang), l.sisaPoin,
-      l.statusWarna, l.noSuratSp, l.masaSkorsing, l.jenisSanksi, l.temuanLapangan, l.linkBukti
+      l.idLaporan, l.tanggal, l.nia, l.namaAsesor, l.kabupaten,
+      l.npsnSekolah || '-', l.namaSekolah || '-', l.kabSekolah || '-',
+      l.niaAsesor2 || '-', l.namaAsesor2 || '-',
+      l.kategori, l.kodeButir, l.uraianButir, '-' + Math.abs(l.poinKurang), l.sisaPoin,
+      l.statusWarna, recLabel, l.noSuratSp, l.masaSkorsing, l.jenisSanksi, l.temuanLapangan, l.linkBukti
     ]);
   });
   const wsLog = XLSX.utils.aoa_to_sheet(logRows);
@@ -9038,28 +9280,36 @@ function exportEtikToExcel() {
   const wsAsesi = XLSX.utils.aoa_to_sheet(asesiRows);
   XLSX.utils.book_append_sheet(wb, wsAsesi, 'Pelanggaran Etik Asesi');
 
-  const dateTag = new Date().toISOString().split('T')[0];
+  const dateTag = getTodayIsoEtik();
   XLSX.writeFile(wb, 'Laporan_Kode_Etik_Sanksi_BAN_PDM_NTT_' + dateTag + '.xlsx');
   showToast('Laporan Excel untuk BAN-PDM Pusat' + (flt.hasFilter ? ' (Terfilter)' : '') + ' berhasil diunduh.');
 }
 
 function printEtikReportPdf() {
   const flt = getEtikLogFilterValues();
+  const evalMode = flt.fTahun ? flt.fTahun : getEtikMonitorEvalMode();
   const logs = flt.hasFilter ? getFilteredEtikLogs().slice().reverse() : (ETIK_STATE.logs || []);
   const asesors = getAllBaseAsesorsForEtik();
   const flagged = [];
   asesors.forEach(function (a) {
-    const s = getAsesorEthicsSummary(a.nia, a.nama);
+    const s = getAsesorEthicsSummary(a.nia, a.nama, evalMode);
     if (s.totalDeduction > 0) flagged.push({ raw: a, sum: s });
   });
 
   const rowsHtml = logs.length === 0
-    ? '<tr><td colspan="7" style="text-align:center; padding: 14px;">Belum ada pelanggaran kode etik tercatat.</td></tr>'
+    ? '<tr><td colspan="8" style="text-align:center; padding: 14px;">Belum ada pelanggaran kode etik tercatat.</td></tr>'
     : logs.map(function (l, i) {
+      const sekHtml = (l.namaSekolah && l.namaSekolah !== '-')
+        ? escapeHtml(l.namaSekolah) + (l.npsnSekolah && l.npsnSekolah !== '-' ? '<br><small>NPSN: ' + escapeHtml(l.npsnSekolah) + '</small>' : '')
+        : '-';
+      const timHtml = (l.namaAsesor2 && l.namaAsesor2 !== '-')
+        ? '<br><small>Tim: ' + escapeHtml(l.namaAsesor2) + '</small>'
+        : '';
       return '<tr>' +
         '<td style="text-align:center;">' + (i + 1) + '</td>' +
         '<td>' + escapeHtml(l.idLaporan) + '<br><small>' + escapeHtml(l.tanggal) + '</small></td>' +
-        '<td><strong>' + escapeHtml(l.namaAsesor) + '</strong><br><small>NIA: ' + escapeHtml(l.nia) + '</small></td>' +
+        '<td><strong>' + escapeHtml(l.namaAsesor) + '</strong><br><small>NIA: ' + escapeHtml(l.nia) + '</small>' + timHtml + '</td>' +
+        '<td>' + sekHtml + '</td>' +
         '<td style="text-align:center;"><strong>' + escapeHtml(l.kategori) + '</strong> (' + escapeHtml(l.kodeButir) + ')</td>' +
         '<td style="text-align:center;">-' + Math.abs(l.poinKurang) + ' / Sisa ' + l.sisaPoin + '</td>' +
         '<td>' + escapeHtml(l.noSuratSp) + '<br><small>' + escapeHtml(l.jenisSanksi) + '</small></td>' +
@@ -9093,7 +9343,7 @@ function printEtikReportPdf() {
       '<div>Laporan Resmi Monitoring Kode Etik, Sanksi SP &amp; Skorsing Asesor (Pedoman BAN-PDM 2025)</div>' +
     '</div>' +
     '<div><strong>Tanggal Cetak:</strong> ' + tglStr + ' &nbsp;|&nbsp; <strong>Total Asesor Terkena Sanksi:</strong> ' + flagged.length + ' &nbsp;|&nbsp; <strong>Total Catatan:</strong> ' + logs.length + '</div>' +
-    '<table><thead><tr><th>No</th><th>ID &amp; Tanggal</th><th>Asesor &amp; NIA</th><th>Kategori</th><th>Poin</th><th>No. SP / Sanksi BANP</th><th>Temuan Lapangan</th></tr></thead>' +
+    '<table><thead><tr><th>No</th><th>ID &amp; Tanggal</th><th>Asesor &amp; NIA</th><th>Sekolah Visitasi</th><th>Kategori</th><th>Poin</th><th>No. SP / Sanksi BANP</th><th>Temuan Lapangan</th></tr></thead>' +
     '<tbody>' + rowsHtml + '</tbody></table>' +
     '<div class="sig"><div class="sig-box">Kupang, ' + new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) + '<br>Ketua BAN-PDM Provinsi NTT,<div class="sig-space"></div><strong>_____________________________</strong></div></div>' +
     '<scr' + 'ipt>window.onload = function() { window.print(); };</scr' + 'ipt>' +

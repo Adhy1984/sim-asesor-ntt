@@ -1323,6 +1323,16 @@
                 <option value="Nonaktif">Nonaktif (0 Poin)</option>
               </select>
             </div>
+            <div class="filter-item">
+              <label for="etikMonitorFilterTahun">Tahun Evaluasi</label>
+              <select id="etikMonitorFilterTahun" class="custom-select" onchange="onEtikMonitorYearChange()">
+                <option value="ACTIVE">-- Aktif Saat Ini (Pemulihan 1 Thn) --</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2026">Tahun 2026 (Termasuk Lintas 2025)</option>
+                <option value="2027">Tahun 2027 (Termasuk Lintas 2026)</option>
+                <option value="ALL">Semua Riwayat (Tanpa Pemulihan)</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1408,6 +1418,15 @@
                 <option value="SP BANP">Arsip Surat Peringatan (SP)</option>
                 <option value="Skorsing">Dalam Masa Skorsing</option>
                 <option value="Nonaktif">Usulan Nonaktif BAN-PDM</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label for="etikLogFilterTahun">Tahun / Masa Berlaku</label>
+              <select id="etikLogFilterTahun" class="custom-select" onchange="applyEtikLogFilters()">
+                <option value="">-- Semua Tahun --</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2026">Tahun 2026 (Termasuk Lintas 2025)</option>
+                <option value="2027">Tahun 2027 (Termasuk Lintas 2026)</option>
               </select>
             </div>
             <div class="filter-item" style="max-width: 145px;">
@@ -2360,15 +2379,66 @@
         <div class="modal-body" style="max-height: 75vh; overflow-y: auto; padding: 1.15rem 1.35rem;">
           <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
             <div>
-              <label for="etikInputAsesor" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Pilih Asesor *</label>
+              <label for="etikInputAsesor" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Asesor 1 (Terlapor Utama) *</label>
               <select id="etikInputAsesor" class="custom-select" style="width: 100%;" onchange="recalcEtikFormPreview()" required>
                 <option value="">-- Pilih Asesor --</option>
               </select>
             </div>
             <div>
               <label for="etikInputTanggal" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Tanggal Kejadian *</label>
-              <input type="date" id="etikInputTanggal" class="form-control" style="width: 100%;" required>
+              <input type="date" id="etikInputTanggal" class="form-control" style="width: 100%;" onchange="recalcEtikFormPreview()" required>
             </div>
+          </div>
+
+          <!-- Blok Data Sekolah Lokasi Visitasi -->
+          <div class="etik-subcard-box">
+            <div class="etik-subcard-title">
+              <span>Data Sekolah Lokasi Visitasi (Opsional)</span>
+              <span style="font-weight: 500; text-transform: none; color: #64748b;">Pilih dari daftar sekolah atau ketik manual (untuk kasus 2025)</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1.2fr; gap: 0.65rem;">
+              <div>
+                <label for="etikInputSekolah" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Nama Sekolah Divisitasi</label>
+                <input type="text" id="etikInputSekolah" list="etikSekolahDatalist" class="form-control" style="width: 100%;" placeholder="Ketik / pilih nama sekolah..." oninput="onEtikSekolahInput(this.value)">
+                <datalist id="etikSekolahDatalist"></datalist>
+              </div>
+              <div>
+                <label for="etikInputNpsn" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">NPSN</label>
+                <input type="text" id="etikInputNpsn" class="form-control" style="width: 100%;" placeholder="Contoh: 5030xxxx">
+              </div>
+              <div>
+                <label for="etikInputKabSekolah" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Kabupaten / Kota</label>
+                <input type="text" id="etikInputKabSekolah" class="form-control" style="width: 100%;" placeholder="Kabupaten / Kota Sekolah">
+              </div>
+            </div>
+          </div>
+
+          <!-- Blok Asesor 2 (Pasangan Tim Visitasi) -->
+          <div class="etik-subcard-box">
+            <div class="etik-subcard-title">
+              <span>Asesor 2 / Pasangan Tim Visitasi (Opsional)</span>
+              <span style="font-weight: 500; text-transform: none; color: #64748b;">Visitasi dilaksanakan dalam tim 2 asesor</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1.2fr; gap: 0.65rem;">
+              <div>
+                <label for="etikInputAsesor2" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Nama Asesor 2</label>
+                <select id="etikInputAsesor2" class="custom-select" style="width: 100%;" onchange="onEtikAsesor2Change()">
+                  <option value="">-- Tidak Ada / Opsional --</option>
+                </select>
+              </div>
+              <div>
+                <label for="etikInputNia2" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">NIA Asesor 2</label>
+                <input type="text" id="etikInputNia2" class="form-control" style="width: 100%; background: #f1f5f9;" placeholder="-" readonly>
+              </div>
+              <div>
+                <label for="etikInputKab2" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Kab/Kota Asesor 2</label>
+                <input type="text" id="etikInputKab2" class="form-control" style="width: 100%; background: #f1f5f9;" placeholder="-" readonly>
+              </div>
+            </div>
+            <label class="etik-partner-apply-check" for="etikApplyToAsesor2">
+              <input type="checkbox" id="etikApplyToAsesor2">
+              <span>Terapkan sanksi &amp; potongan poin pelanggaran ini <strong>juga kepada Asesor 2</strong> (misalnya pelanggaran tim yang dilakukan bersama oleh kedua asesor).</span>
+            </label>
           </div>
 
           <!-- Pilihan Kategori & Multi-Butir Resmi -->
