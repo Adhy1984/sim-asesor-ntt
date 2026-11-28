@@ -1321,6 +1321,7 @@
                 <option value="SP BANP">Peringatan / SP (70-80)</option>
                 <option value="Skorsing">Skorsing (&le;60 Poin)</option>
                 <option value="Nonaktif">Nonaktif (0 Poin)</option>
+                <option value="CATATAN">Mendapat Catatan (Pembinaan / Non-Poin)</option>
               </select>
             </div>
             <div class="filter-item">
@@ -1419,6 +1420,7 @@
                 <option value="SP BANP">Arsip Surat Peringatan (SP)</option>
                 <option value="Skorsing">Dalam Masa Skorsing</option>
                 <option value="Nonaktif">Usulan Nonaktif BAN-PDM</option>
+                <option value="CATATAN">Catatan Pembinaan (Non-Poin)</option>
               </select>
             </div>
             <div class="filter-item">
@@ -1493,6 +1495,33 @@
               </thead>
               <tbody id="tbodyEtikLogs">
                 <tr><td colspan="8" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada catatan pelanggaran kode etik.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabel Arsip Catatan Temuan Pembinaan Asesor (Non-Poin) (v1.2.06) -->
+        <div class="table-card" id="cardEtikCatatanLogs" style="margin-top: 1rem; border-left: 4px solid #6366f1;">
+          <div class="table-header" style="background: #eef2ff;">
+            <div>
+              <h3 class="table-title" style="color: #312e81;">Arsip Catatan Temuan Pembinaan Asesor (Non-Poin)</h3>
+              <span class="table-subtitle" id="etikCatatanLogCount">0 Catatan Pembinaan</span>
+            </div>
+          </div>
+          <div class="data-table-wrapper" style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+              <thead>
+                <tr style="background: #312e81; color: #ffffff;">
+                  <th style="min-width: 115px; text-align: left;">ID &amp; Tanggal</th>
+                  <th style="min-width: 190px; text-align: left;">Asesor 1 &amp; Pasangan Tim</th>
+                  <th style="min-width: 185px; text-align: left;">Sekolah Visitasi</th>
+                  <th style="min-width: 240px; text-align: left;">Uraian Catatan Temuan (Non-Poin)</th>
+                  <th style="width: 90px; text-align: center;">Bukti</th>
+                  <th style="min-width: 130px; text-align: center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEtikCatatanLogs">
+                <tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada catatan temuan pembinaan asesor.</td></tr>
               </tbody>
             </table>
           </div>
@@ -2638,6 +2667,10 @@
                 <input type="text" id="catatanInputKab2" class="form-control" placeholder="-" readonly>
               </div>
             </div>
+            <label class="etik-partner-apply-check" for="catatanApplyToAsesor2" id="catatanApplyToAsesor2Wrap">
+              <input type="checkbox" id="catatanApplyToAsesor2">
+              <span>Terapkan catatan temuan ini <strong>juga kepada Asesor 2</strong> (pasangan tim visitasi, tanpa mengetik ulang &amp; tidak memotong poin).</span>
+            </label>
           </div>
 
           <div class="etik-subcard-box">
