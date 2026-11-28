@@ -6031,3 +6031,429 @@
 }
 
 
+/* ==========================================================================
+   MODUL KODE ETIK & SANKSI ASESOR BAN-PDM 2025 (v1.2.00)
+   ========================================================================== */
+.btn-etik-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid #0f172a;
+  border-radius: 10px;
+  padding: 0.52rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+}
+.btn-etik-shortcut:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+}
+.btn-etik-shortcut svg {
+  width: 15px;
+  height: 15px;
+  stroke: #38bdf8;
+  fill: none;
+  stroke-width: 2;
+}
+
+.etik-legend-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+}
+.etik-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.etik-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.etik-dot-hijau { background: #10b981; }
+.etik-dot-kuning { background: #f59e0b; }
+.etik-dot-merah { background: #ef4444; }
+.etik-dot-hitam { background: #0f172a; }
+
+/* Pill Poin Etik di Tabel Data Asesor */
+.etik-point-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+.etik-point-pill:hover {
+  filter: brightness(0.96);
+  transform: translateY(-1px);
+}
+.etik-pill-hijau {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+.etik-pill-kuning {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+.etik-pill-merah {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+.etik-pill-hitam {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+/* Header Banner Menu Kode Etik & Sanksi */
+.etik-hero-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+.etik-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #2563eb;
+  margin-bottom: 0.3rem;
+}
+.etik-eyebrow svg {
+  width: 14px;
+  height: 14px;
+  stroke: #2563eb;
+  fill: none;
+  stroke-width: 2.2;
+}
+.etik-main-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+.etik-main-subtitle {
+  margin: 0.25rem 0 0 0;
+  font-size: 0.84rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+.etik-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+/* 4 KPI Cards Grid Kode Etik (Grid 4 kolom desktop, 2x2 tablet/HP) */
+.etik-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.etik-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.05rem 1.15rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.etik-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+.etik-kpi-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-bottom: 0.65rem;
+}
+.etik-tag-hijau { background: #ecfdf5; color: #047857; }
+.etik-tag-kuning { background: #fffbeb; color: #b45309; }
+.etik-tag-merah { background: #fef2f2; color: #b91c1c; }
+.etik-tag-hitam { background: #0f172a; color: #f8fafc; }
+
+.etik-kpi-num {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+.etik-kpi-desc {
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  color: #64748b;
+  font-weight: 500;
+}
+.etik-kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.etik-kpi-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.etik-icon-hijau { background: #d1fae5; color: #059669; }
+.etik-icon-kuning { background: #fef3c7; color: #d97706; }
+.etik-icon-merah { background: #fee2e2; color: #dc2626; }
+.etik-icon-hitam { background: #1e293b; color: #f8fafc; }
+
+/* Sub-Tab Bar inside Kode Etik & Sanksi */
+.etik-subtabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  background: #f1f5f9;
+  padding: 0.4rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  border: 1px solid #e2e8f0;
+}
+.etik-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.etik-subtab-btn:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.65);
+}
+.etik-subtab-btn.active {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.etik-subtab-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+.etik-subpanel {
+  display: none;
+}
+.etik-subpanel.active {
+  display: block;
+}
+
+/* Progress Bar Poin */
+.etik-poin-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 110px;
+}
+.etik-poin-bar-bg {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.etik-poin-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* Modal Form Checklist & Live Calculator */
+.etik-butir-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+  flex-wrap: wrap;
+}
+.etik-butir-tab {
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.etik-butir-tab.active-ringan {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
+}
+.etik-butir-tab.active-sedang {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #ef4444;
+}
+.etik-butir-tab.active-berat {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.etik-butir-list {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.5rem;
+  background: #ffffff;
+}
+.etik-butir-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-size: 0.78rem;
+  color: #1e293b;
+  line-height: 1.4;
+}
+.etik-butir-item:hover {
+  background: #f1f5f9;
+}
+.etik-butir-item input[type="checkbox"] {
+  margin-top: 2px;
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  accent-color: #2563eb;
+}
+.etik-butir-code {
+  font-family: monospace;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+/* Kalkulator Pengurangan Poin Otomatis */
+.etik-calc-panel {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin-top: 0.85rem;
+}
+.etik-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.55rem;
+}
+.etik-calc-cell {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+}
+.etik-calc-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+.etik-calc-value {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 2px;
+}
+.etik-eskalasi-alert {
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  display: none;
+}
+
+/* Responsif Mobile */
+@media (max-width: 960px) {
+  .etik-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .etik-calc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .etik-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .etik-kpi-card {
+    padding: 0.8rem;
+  }
+  .etik-kpi-num {
+    font-size: 1.45rem;
+  }
+  .etik-main-title {
+    font-size: 1.2rem;
+  }
+}

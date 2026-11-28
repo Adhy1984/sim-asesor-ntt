@@ -65,7 +65,7 @@
         if (!rawHash || rawHash === 'dashboard') {
           return;
         }
-        var tabKey = (rawHash === 'penugasan' || rawHash === 'data' || rawHash === 'print' || rawHash === 'asesor' || rawHash === 'dbasesor') ? (rawHash === 'asesor' ? 'dbasesor' : rawHash) :
+        var tabKey = (rawHash === 'penugasan' || rawHash === 'data' || rawHash === 'print' || rawHash === 'asesor' || rawHash === 'dbasesor' || rawHash === 'etik') ? (rawHash === 'asesor' ? 'dbasesor' : rawHash) :
                      (rawHash.indexOf('status-') === 0 ? 'data' : '');
         if (tabKey) {
           document.documentElement.setAttribute('data-initial-tab', tabKey);
@@ -83,6 +83,8 @@
     html[data-initial-tab="print"] #tab-print { display: block !important; }
     html[data-initial-tab="dbasesor"] #tab-dashboard { display: none !important; }
     html[data-initial-tab="dbasesor"] #tab-dbasesor { display: block !important; }
+    html[data-initial-tab="etik"] #tab-dashboard { display: none !important; }
+    html[data-initial-tab="etik"] #tab-etik { display: block !important; }
   </style>
 </head>
 <body class="login-active">
@@ -225,6 +227,10 @@
               <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               <span>Data Asesor</span>
             </a>
+            <a href="#etik" id="navTabEtik" class="nav-dropdown-item" onclick="selectNavTab('etik', event)">
+              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+              <span>Kode Etik &amp; Sanksi</span>
+            </a>
             <a href="#print" id="navTabPrint" class="nav-dropdown-item" onclick="selectNavTab('print', event)">
               <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
               <span>Cetak Laporan</span>
@@ -335,6 +341,15 @@
             <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
           <span class="mobile-nav-label">Data Asesor</span>
+          <span class="mobile-nav-chevron">
+            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </a>
+        <a href="#etik" id="mobileNavTabEtik" class="mobile-nav-btn" onclick="switchTab('etik', event); toggleMobileDrawer(false);">
+          <div class="mobile-nav-icon-box">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          </div>
+          <span class="mobile-nav-label">Kode Etik &amp; Sanksi</span>
           <span class="mobile-nav-chevron">
             <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
@@ -1090,6 +1105,10 @@
           </div>
 
           <div class="btn-action-group">
+            <button type="button" class="btn-etik-shortcut" onclick="switchTab('etik', event)" title="Buka Menu Monitoring Kode Etik & Sanksi Asesor">
+              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+              <span>Buka Monitoring Kode Etik</span>
+            </button>
             <button type="button" class="btn-secondary" onclick="fetchDbAsesorList(true)" title="Segarkan Data Asesor">
               <svg viewBox="0 0 24 24"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
               <span>Segarkan Data</span>
@@ -1139,10 +1158,16 @@
 
       <!-- Tabel Data Asesor -->
       <div class="table-card" style="margin-top: 1rem;">
-        <div class="table-header">
+        <div class="table-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
           <div>
             <h3 class="table-title">Daftar Database Asesor</h3>
             <span class="table-subtitle" id="dbAsesorTabResultCount">Menampilkan 0 Asesor</span>
+          </div>
+          <div class="etik-legend-strip">
+            <span class="etik-legend-item"><span class="etik-dot etik-dot-hijau"></span> 90 Poin</span>
+            <span class="etik-legend-item"><span class="etik-dot etik-dot-kuning"></span> SP (70-80)</span>
+            <span class="etik-legend-item"><span class="etik-dot etik-dot-merah"></span> Skorsing (&le;60)</span>
+            <span class="etik-legend-item"><span class="etik-dot etik-dot-hitam"></span> Nonaktif (0)</span>
           </div>
         </div>
 
@@ -1176,6 +1201,320 @@
           <div id="dbAsesorPageInfo" style="color: #64748b; font-weight: 500;">Menampilkan 0 - 0 dari 0 asesor</div>
           <div style="display: flex; align-items: center; gap: 0.35rem;" id="dbAsesorPageButtons">
             <!-- Tombol navigasi halaman dinamis -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 6: KODE ETIK & SANKSI ASESOR (KHUSUS ADMINISTRATOR - v1.2.00)
+         ====================================================================== -->
+    <div id="tab-etik" class="tab-content">
+      <!-- Header Banner -->
+      <div class="etik-hero-bar">
+        <div>
+          <div class="etik-eyebrow">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>PEDOMAN KODE ETIK BAN-PDM 2025</span>
+          </div>
+          <h2 class="etik-main-title">Monitoring Kode Etik &amp; Sanksi Asesor</h2>
+          <p class="etik-main-subtitle">Sistem saldo modal 90 poin (Ringan -10, Sedang -30, Berat -90) dengan eskalasi otomatis &amp; aturan pelanggaran bersamaan.</p>
+        </div>
+        <div class="etik-hero-actions">
+          <button type="button" class="btn-secondary" onclick="switchTab('dbasesor', event)" title="Kembali ke Database Asesor">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <span>Lihat Data Asesor</span>
+          </button>
+          <button type="button" class="btn-secondary" onclick="fetchEtikData(true)" title="Segarkan Data Kode Etik">
+            <svg viewBox="0 0 24 24"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+            <span>Segarkan</span>
+          </button>
+          <button type="button" class="btn-primary" onclick="openInputEtikModal()" title="Catat Laporan Pelanggaran Etik Baru">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Catat Pelanggaran Baru</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Kartu KPI Ringkasan Kode Etik -->
+      <div class="etik-kpi-grid">
+        <div class="etik-kpi-card">
+          <div>
+            <div class="etik-kpi-tag etik-tag-hijau"><span class="etik-dot etik-dot-hijau"></span> Aman / Aktif</div>
+            <div class="etik-kpi-num" id="etikKpiAman">0</div>
+            <div class="etik-kpi-desc">Saldo penuh 90 Poin</div>
+          </div>
+          <div class="etik-kpi-icon etik-icon-hijau">
+            <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+        </div>
+
+        <div class="etik-kpi-card">
+          <div>
+            <div class="etik-kpi-tag etik-tag-kuning"><span class="etik-dot etik-dot-kuning"></span> Peringatan / SP</div>
+            <div class="etik-kpi-num" id="etikKpiSp">0</div>
+            <div class="etik-kpi-desc">Sisa 70 &ndash; 80 Poin (SP BANP)</div>
+          </div>
+          <div class="etik-kpi-icon etik-icon-kuning">
+            <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+        </div>
+
+        <div class="etik-kpi-card">
+          <div>
+            <div class="etik-kpi-tag etik-tag-merah"><span class="etik-dot etik-dot-merah"></span> Skorsing Visitasi 1 Thn</div>
+            <div class="etik-kpi-num" id="etikKpiSkorsing" style="color: #dc2626;">0</div>
+            <div class="etik-kpi-desc">Sisa &le; 60 Poin &amp; Tunda Latih</div>
+          </div>
+          <div class="etik-kpi-icon etik-icon-merah">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          </div>
+        </div>
+
+        <div class="etik-kpi-card">
+          <div>
+            <div class="etik-kpi-tag etik-tag-hitam"><span class="etik-dot" style="background: #ef4444;"></span> Usulan Nonaktif / Berat</div>
+            <div class="etik-kpi-num" id="etikKpiNonaktif">0</div>
+            <div class="etik-kpi-desc">Sisa 0 Poin (SK BAN-PDM)</div>
+          </div>
+          <div class="etik-kpi-icon etik-icon-hitam">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Navigasi 3 Modul Kode Etik -->
+      <div class="etik-subtabs-bar">
+        <button type="button" id="etikSubBtnMonitoring" class="etik-subtab-btn active" onclick="switchEtikSubTab('monitoring')">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+          <span>Monitoring Poin Asesor</span>
+        </button>
+        <button type="button" id="etikSubBtnLog" class="etik-subtab-btn" onclick="switchEtikSubTab('log')">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Log Sanksi, SP &amp; Pelaporan BAN</span>
+        </button>
+        <button type="button" id="etikSubBtnAsesi" class="etik-subtab-btn" onclick="switchEtikSubTab('asesi')">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Pelanggaran Etik Asesi</span>
+        </button>
+      </div>
+
+      <!-- SUB-PANEL 1: MONITORING POIN ASESOR -->
+      <div id="etikSubMonitoring" class="etik-subpanel active">
+        <div class="print-control-panel">
+          <div class="print-filter-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="filter-item">
+              <label for="etikMonitorSearch">Pencarian Asesor</label>
+              <input type="text" id="etikMonitorSearch" placeholder="Cari nama atau NIA asesor..." oninput="renderEtikMonitoringTable()">
+            </div>
+            <div class="filter-item">
+              <label for="etikMonitorFilterKab">Asal Kabupaten / Kota</label>
+              <select id="etikMonitorFilterKab" class="custom-select" onchange="renderEtikMonitoringTable()">
+                <option value="">-- Semua Kabupaten / Kota --</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label for="etikMonitorFilterStatus">Filter Status Poin Etik</label>
+              <select id="etikMonitorFilterStatus" class="custom-select" onchange="renderEtikMonitoringTable()">
+                <option value="">-- Semua Status Warna --</option>
+                <option value="Aman">Aman / Aktif (90 Poin)</option>
+                <option value="SP BANP">Peringatan / SP (70-80)</option>
+                <option value="Skorsing">Skorsing (&le;60 Poin)</option>
+                <option value="Nonaktif">Nonaktif (0 Poin)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-card" style="margin-top: 1rem;">
+          <div class="table-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+              <h3 class="table-title">Monitoring Saldo Poin Kode Etik Asesor</h3>
+              <span class="table-subtitle" id="etikMonitorCount">Menampilkan 0 Asesor</span>
+            </div>
+            <div class="etik-legend-strip">
+              <span class="etik-legend-item"><span class="etik-dot etik-dot-hijau"></span> Hijau: 90</span>
+              <span class="etik-legend-item"><span class="etik-dot etik-dot-kuning"></span> Kuning: SP (70-80)</span>
+              <span class="etik-legend-item"><span class="etik-dot etik-dot-merah"></span> Merah: Skorsing (&le;60)</span>
+              <span class="etik-legend-item"><span class="etik-dot etik-dot-hitam"></span> Hitam: Nonaktif (0)</span>
+            </div>
+          </div>
+
+          <div class="data-table-wrapper" style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+              <thead>
+                <tr style="background: #1e293b; color: #ffffff;">
+                  <th style="width: 45px; text-align: center;">No</th>
+                  <th style="min-width: 210px; text-align: left;">Nama Asesor &amp; NIA</th>
+                  <th style="min-width: 140px; text-align: left;">Kabupaten / Kota</th>
+                  <th style="min-width: 145px; text-align: left;">Sisa Poin (Modal 90)</th>
+                  <th style="width: 120px; text-align: center;">Riwayat (R/S/B)</th>
+                  <th style="width: 130px; text-align: center;">Indikator Status</th>
+                  <th style="width: 175px; text-align: center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEtikMonitoring">
+                <tr>
+                  <td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">Memuat monitoring poin etik asesor...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-pagination-container" style="display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1rem; border-top: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.8rem; flex-wrap: wrap; gap: 0.75rem;">
+            <div id="etikMonitorPageInfo" style="color: #64748b; font-weight: 500;">Menampilkan 0 asesor</div>
+            <div style="display: flex; align-items: center; gap: 0.35rem;" id="etikMonitorPageButtons"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 2: LOG SANKSI, ARSIP SP, MASA SKORSING & PELAPORAN BAN-PDM PUSAT -->
+      <div id="etikSubLog" class="etik-subpanel">
+        <div class="print-control-panel">
+          <div class="print-control-header" style="margin-bottom: 0.85rem;">
+            <div class="print-control-title">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Arsip SP, Daftar Skorsing &amp; Ekspor Laporan BAN-PDM Pusat
+            </div>
+            <div class="btn-action-group">
+              <button type="button" class="btn-excel-export" onclick="exportEtikToExcel()" title="Unduh Laporan Kode Etik (.xlsx) untuk BAN-PDM Pusat">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M10 9h1"/></svg>
+                <span>Ekspor Excel BAN-PDM</span>
+              </button>
+              <button type="button" class="btn-primary" onclick="printEtikReportPdf()" title="Cetak / Simpan PDF Laporan Resmi BAN-PDM">
+                <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Cetak Laporan (PDF)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="print-filter-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+            <div class="filter-item">
+              <label for="etikLogSearch">Cari ID / Asesor / No. SP</label>
+              <input type="text" id="etikLogSearch" placeholder="Ketik ID, nama, atau No. SP..." oninput="renderEtikLogsTable()">
+            </div>
+            <div class="filter-item">
+              <label for="etikLogFilterKat">Kategori Pelanggaran</label>
+              <select id="etikLogFilterKat" class="custom-select" onchange="renderEtikLogsTable()">
+                <option value="">-- Semua Kategori --</option>
+                <option value="RINGAN">RINGAN (-10 Poin)</option>
+                <option value="SEDANG">SEDANG (-30 Poin)</option>
+                <option value="BERAT">BERAT (-90 Poin)</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label for="etikLogFilterSanksi">Status Sanksi</label>
+              <select id="etikLogFilterSanksi" class="custom-select" onchange="renderEtikLogsTable()">
+                <option value="">-- Semua Sanksi --</option>
+                <option value="SP BANP">Arsip Surat Peringatan (SP)</option>
+                <option value="Skorsing">Dalam Masa Skorsing</option>
+                <option value="Nonaktif">Usulan Nonaktif BAN-PDM</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Khusus Asesor Dalam Masa Skorsing & Usulan Nonaktif -->
+        <div class="table-card" style="margin-top: 1rem; border-left: 4px solid #ef4444;">
+          <div class="table-header" style="background: #fef2f2;">
+            <div>
+              <h3 class="table-title" style="color: #991b1b;">Daftar Asesor Dalam Masa Skorsing &amp; Usulan Nonaktif</h3>
+              <span class="table-subtitle" id="etikSkorsingCount">0 Asesor dalam sanksi skorsing / usulan nonaktif</span>
+            </div>
+          </div>
+          <div class="data-table-wrapper" style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+              <thead>
+                <tr style="background: #991b1b; color: #ffffff;">
+                  <th style="width: 45px; text-align: center;">No</th>
+                  <th style="min-width: 190px; text-align: left;">Nama Asesor &amp; NIA</th>
+                  <th style="min-width: 120px; text-align: left;">Kabupaten</th>
+                  <th style="width: 90px; text-align: center;">Sisa Poin</th>
+                  <th style="min-width: 180px; text-align: left;">Nomor SK / Skorsing</th>
+                  <th style="min-width: 170px; text-align: left;">Masa Berlaku Sanksi</th>
+                  <th style="min-width: 180px; text-align: left;">Keterangan Sanksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEtikSkorsing">
+                <tr><td colspan="7" style="text-align: center; padding: 1.25rem; color: #64748b;">Tidak ada asesor dalam masa skorsing.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabel Arsip Lengkap Log Sanksi & SP -->
+        <div class="table-card" style="margin-top: 1rem;">
+          <div class="table-header">
+            <div>
+              <h3 class="table-title">Arsip Surat Peringatan (SP) &amp; Log Pelanggaran Lengkap</h3>
+              <span class="table-subtitle" id="etikLogCount">0 Catatan Pelanggaran</span>
+            </div>
+          </div>
+          <div class="data-table-wrapper" style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+              <thead>
+                <tr style="background: #1e293b; color: #ffffff;">
+                  <th style="min-width: 115px; text-align: left;">ID &amp; Tanggal</th>
+                  <th style="min-width: 180px; text-align: left;">Asesor</th>
+                  <th style="width: 95px; text-align: center;">Kategori</th>
+                  <th style="min-width: 220px; text-align: left;">Butir &amp; Temuan Lapangan</th>
+                  <th style="width: 90px; text-align: center;">Poin</th>
+                  <th style="min-width: 165px; text-align: left;">No. SP / Sanksi BANP</th>
+                  <th style="width: 90px; text-align: center;">Bukti</th>
+                  <th style="width: 75px; text-align: center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEtikLogs">
+                <tr><td colspan="8" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada catatan pelanggaran kode etik.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 3: PELANGGARAN ETIK OLEH ASESI (BAGIAN C PEDOMAN) -->
+      <div id="etikSubAsesi" class="etik-subpanel">
+        <div class="print-control-panel">
+          <div class="print-control-header" style="margin-bottom: 0;">
+            <div>
+              <div class="print-control-title">
+                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                Pelanggaran Etik oleh Asesi (Satuan Pendidikan / Kesetaraan)
+              </div>
+              <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">Bagian C: Penetapan sanksi BANP berdasarkan kajian temuan (sanksi terberat: Tidak Terakreditasi).</div>
+            </div>
+            <div class="btn-action-group">
+              <button type="button" class="btn-primary" onclick="openInputAsesiEtikModal()">
+                <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Catat Pelanggaran Asesi</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-card" style="margin-top: 1rem;">
+          <div class="table-header">
+            <div>
+              <h3 class="table-title">Daftar Catatan Pelanggaran Etik Asesi</h3>
+              <span class="table-subtitle" id="etikAsesiCount">0 Satuan Pendidikan</span>
+            </div>
+          </div>
+          <div class="data-table-wrapper" style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+              <thead>
+                <tr style="background: #1e293b; color: #ffffff;">
+                  <th style="min-width: 115px; text-align: left;">ID &amp; Tanggal</th>
+                  <th style="min-width: 210px; text-align: left;">Satuan Pendidikan &amp; NPSN</th>
+                  <th style="min-width: 210px; text-align: left;">Uraian Pelanggaran</th>
+                  <th style="min-width: 170px; text-align: left;">Hasil Kajian BANP</th>
+                  <th style="min-width: 150px; text-align: center;">Sanksi BANP</th>
+                  <th style="width: 85px; text-align: center;">Bukti</th>
+                  <th style="width: 75px; text-align: center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEtikAsesi">
+                <tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada catatan pelanggaran etik oleh asesi.</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1993,6 +2332,214 @@
           <button type="submit" class="btn-primary" id="btnSaveDbAsesor">
             <span id="lblSaveDbAsesor">Simpan Perubahan</span>
           </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL INPUT PELANGGARAN KODE ETIK + KALKULATOR OTOMATIS (v1.2.00)
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modalInputEtik" onclick="if(event.target===this) closeInputEtikModal()">
+    <div class="modal-window modal-window-lg" style="max-width: 760px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" style="margin: 0;">Catat Laporan Pelanggaran Kode Etik</h3>
+          <span style="font-size: 0.76rem; color: #64748b;">Kalkulator Pengurangan Poin Otomatis &amp; Unggah Bukti Lapangan</span>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeInputEtikModal()">&times;</button>
+      </div>
+      <form id="formInputEtik" onsubmit="submitPelanggaranEtik(event)">
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto; padding: 1.15rem 1.35rem;">
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div>
+              <label for="etikInputAsesor" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Pilih Asesor *</label>
+              <select id="etikInputAsesor" class="custom-select" style="width: 100%;" onchange="recalcEtikFormPreview()" required>
+                <option value="">-- Pilih Asesor --</option>
+              </select>
+            </div>
+            <div>
+              <label for="etikInputTanggal" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Tanggal Kejadian *</label>
+              <input type="date" id="etikInputTanggal" class="form-control" style="width: 100%;" required>
+            </div>
+          </div>
+
+          <!-- Pilihan Kategori & Multi-Butir Resmi -->
+          <div style="margin-bottom: 0.5rem;">
+            <label class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.35rem;">Pilih Butir Pelanggaran Etik (Boleh Lebih dari 1 jika Pelanggaran Bersamaan) *</label>
+            <div class="etik-butir-tabs">
+              <button type="button" id="etikCatBtnRingan" class="etik-butir-tab active-ringan" onclick="switchEtikButirCat('RINGAN')">1. Pelanggaran Ringan (-10)</button>
+              <button type="button" id="etikCatBtnSedang" class="etik-butir-tab" onclick="switchEtikButirCat('SEDANG')">2. Pelanggaran Sedang (-30)</button>
+              <button type="button" id="etikCatBtnBerat" class="etik-butir-tab" onclick="switchEtikButirCat('BERAT')">3. Pelanggaran Berat (-90)</button>
+            </div>
+            <div id="etikButirChecklistBox" class="etik-butir-list">
+              <!-- Diisi dinamis oleh 08_etik.js -->
+            </div>
+            <div id="etikSelectedChipsBox" style="margin-top: 0.45rem; font-size: 0.74rem; color: #475569;"></div>
+          </div>
+
+          <!-- Kalkulator Pengurangan Poin Otomatis -->
+          <div class="etik-calc-panel" id="etikCalcBox">
+            <div style="font-size: 0.76rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.03em;">
+              Kalkulator Pengurangan Poin &amp; Sanksi Otomatis
+            </div>
+            <div class="etik-calc-grid">
+              <div class="etik-calc-cell">
+                <div class="etik-calc-label">Saldo Saat Ini</div>
+                <div class="etik-calc-value" id="etikCalcSaldoNow">90 / 90</div>
+              </div>
+              <div class="etik-calc-cell">
+                <div class="etik-calc-label">Kategori &amp; Potongan</div>
+                <div class="etik-calc-value" id="etikCalcPotongan" style="color: #dc2626;">0 Poin</div>
+              </div>
+              <div class="etik-calc-cell">
+                <div class="etik-calc-label">Sisa Poin Akhir</div>
+                <div class="etik-calc-value" id="etikCalcSisaAkhir">90 / 90</div>
+              </div>
+              <div class="etik-calc-cell">
+                <div class="etik-calc-label">Status Otomatis</div>
+                <div class="etik-calc-value" id="etikCalcStatusBaru" style="font-size: 0.85rem;">Aman / Aktif</div>
+              </div>
+            </div>
+            <div style="margin-top: 0.55rem; font-size: 0.76rem; color: #334155;">
+              <strong>Sanksi BANP/BAN-PDM:</strong> <span id="etikCalcSanksiDesc">Pilih minimal 1 butir pelanggaran untuk melihat simulasi sanksi.</span>
+            </div>
+            <div id="etikCalcEskalasiAlert" class="etik-eskalasi-alert"></div>
+          </div>
+
+          <div style="margin-top: 0.85rem;">
+            <label for="etikInputTemuan" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Uraian Temuan Lapangan / Kronologi *</label>
+            <textarea id="etikInputTemuan" class="form-control" rows="3" style="width: 100%;" placeholder="Jelaskan kronologi temuan lapangan, nama satuan pendidikan/lokasi, dan dasar informasi..." required></textarea>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-top: 0.85rem;">
+            <div>
+              <label for="etikInputFileBukti" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Unggah Bukti (Foto / PDF, Maks 3 MB)</label>
+              <input type="file" id="etikInputFileBukti" class="form-control" accept="image/*,.pdf" onchange="handleEtikFileSelect(this)" style="width: 100%; padding: 0.4rem;">
+              <div id="etikFilePreviewLabel" style="font-size: 0.72rem; color: #64748b; margin-top: 4px;">Belum ada file dipilih</div>
+            </div>
+            <div>
+              <label for="etikInputLinkBukti" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Atau Link Bukti Manual (Google Drive / URL)</label>
+              <input type="url" id="etikInputLinkBukti" class="form-control" style="width: 100%;" placeholder="https://drive.google.com/...">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="padding: 0.85rem 1.35rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.5rem;">
+          <button type="button" class="btn-secondary" onclick="closeInputEtikModal()">Batal</button>
+          <button type="submit" class="btn-primary" id="btnSubmitEtik">
+            <span>Simpan Laporan &amp; Terbitkan Sanksi</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL RIWAYAT POIN & SANKSI ASESOR (v1.2.00) -->
+  <div class="modal-backdrop" id="modalRiwayatEtik" onclick="if(event.target===this) closeRiwayatEtikModal()">
+    <div class="modal-window modal-window-lg" style="max-width: 760px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" style="margin: 0;" id="riwayatEtikNama">Detail Riwayat Kode Etik</h3>
+          <span style="font-size: 0.76rem; color: #64748b;" id="riwayatEtikMeta">-</span>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeRiwayatEtikModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height: 75vh; overflow-y: auto; padding: 1.15rem 1.35rem;">
+        <div id="riwayatEtikSummaryBox" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 1rem;"></div>
+        <div class="data-table-wrapper" style="overflow-x: auto;">
+          <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+            <thead>
+              <tr style="background: #1e293b; color: #ffffff;">
+                <th style="min-width: 110px; text-align: left;">ID &amp; Tanggal</th>
+                <th style="width: 90px; text-align: center;">Kategori</th>
+                <th style="min-width: 210px; text-align: left;">Butir &amp; Temuan</th>
+                <th style="width: 85px; text-align: center;">Potongan</th>
+                <th style="min-width: 150px; text-align: left;">No. SP &amp; Sanksi</th>
+                <th style="width: 80px; text-align: center;">Bukti</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRiwayatEtik"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 0.85rem 1.35rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <button type="button" class="btn-secondary" onclick="closeRiwayatEtikModal()">Tutup</button>
+        <button type="button" class="btn-primary" id="btnRiwayatAddViolation">+ Catat Pelanggaran Asesor Ini</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INPUT PELANGGARAN ETIK OLEH ASESI (BAGIAN C PEDOMAN - v1.2.00) -->
+  <div class="modal-backdrop" id="modalInputAsesiEtik" onclick="if(event.target===this) closeInputAsesiEtikModal()">
+    <div class="modal-window modal-window-lg" style="max-width: 640px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" style="margin: 0;">Catat Pelanggaran Etik Asesi</h3>
+          <span style="font-size: 0.76rem; color: #64748b;">Satuan Pendidikan / Program Pendidikan Kesetaraan</span>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeInputAsesiEtikModal()">&times;</button>
+      </div>
+      <form id="formInputAsesiEtik" onsubmit="submitPelanggaranAsesi(event)">
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto; padding: 1.15rem 1.35rem;">
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div>
+              <label for="asesiEtikSekolah" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Nama Satuan Pendidikan *</label>
+              <input type="text" id="asesiEtikSekolah" list="asesiSekolahDatalist" class="form-control" style="width: 100%;" oninput="onAsesiSekolahInput(this.value)" placeholder="Ketik atau pilih nama sekolah..." required>
+              <datalist id="asesiSekolahDatalist"></datalist>
+            </div>
+            <div>
+              <label for="asesiEtikTanggal" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Tanggal *</label>
+              <input type="date" id="asesiEtikTanggal" class="form-control" style="width: 100%;" required>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 0.85rem;">
+            <div>
+              <label for="asesiEtikNpsn" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">NPSN</label>
+              <input type="text" id="asesiEtikNpsn" class="form-control" style="width: 100%;" placeholder="-">
+            </div>
+            <div>
+              <label for="asesiEtikJenjang" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Jenjang</label>
+              <input type="text" id="asesiEtikJenjang" class="form-control" style="width: 100%;" placeholder="SD/SMP/SMA/PKBM">
+            </div>
+            <div>
+              <label for="asesiEtikKab" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Kabupaten / Kota</label>
+              <input type="text" id="asesiEtikKab" class="form-control" style="width: 100%;" placeholder="-">
+            </div>
+          </div>
+          <div style="margin-bottom: 0.85rem;">
+            <label for="asesiEtikUraian" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Uraian Pelanggaran Kode Etik Asesi *</label>
+            <textarea id="asesiEtikUraian" class="form-control" rows="2" style="width: 100%;" required placeholder="Contoh: Rekayasa dokumen atau upaya pemberian gratifikasi..."></textarea>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div>
+              <label for="asesiEtikKajian" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Hasil Kajian BANP</label>
+              <input type="text" id="asesiEtikKajian" class="form-control" style="width: 100%;" placeholder="Terbukti / Dalam Kajian">
+            </div>
+            <div>
+              <label for="asesiEtikSanksi" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Sanksi BANP</label>
+              <select id="asesiEtikSanksi" class="custom-select" style="width: 100%;">
+                <option value="Pembinaan & Peringatan Tertulis">Pembinaan &amp; Peringatan Tertulis</option>
+                <option value="Penundaan Penetapan Hasil">Penundaan Penetapan Hasil</option>
+                <option value="Visitasi Ulang / Penggantian Asesor">Visitasi Ulang</option>
+                <option value="Tidak Terakreditasi">Tidak Terakreditasi (Sanksi Terberat)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem;">
+            <div>
+              <label for="asesiEtikFileBukti" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Unggah Bukti (Maks 3 MB)</label>
+              <input type="file" id="asesiEtikFileBukti" class="form-control" accept="image/*,.pdf" onchange="handleAsesiEtikFileSelect(this)" style="width: 100%; padding: 0.4rem;">
+            </div>
+            <div>
+              <label for="asesiEtikLinkBukti" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Link Bukti Manual (Opsional)</label>
+              <input type="url" id="asesiEtikLinkBukti" class="form-control" style="width: 100%;" placeholder="https://drive.google.com/...">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="padding: 0.85rem 1.35rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.5rem;">
+          <button type="button" class="btn-secondary" onclick="closeInputAsesiEtikModal()">Batal</button>
+          <button type="submit" class="btn-primary" id="btnSubmitAsesiEtik">Simpan Catatan Asesi</button>
         </div>
       </form>
     </div>
