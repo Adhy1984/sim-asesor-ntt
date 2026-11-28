@@ -187,20 +187,15 @@
     }
 
     .brand-subtitle {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       color: #94a3b8;
       font-weight: 400;
-      max-width: 380px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.3;
+      max-width: none;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
       display: block;
-    }
-
-    @media (min-width: 1400px) {
-      .brand-subtitle {
-        max-width: 520px;
-      }
     }
 
     @media (max-width: 1150px) {
@@ -2092,6 +2087,17 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
+    }
+
+    .print-control-title svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--primary-color, #2563eb);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
     }
 
     .print-filter-grid {
@@ -6431,6 +6437,70 @@
   border: 1px solid #fecaca;
   color: #991b1b;
   display: none;
+}
+
+/* Tombol Ekspor Excel & Reset Filter Log Sanksi BAN */
+.btn-excel-export {
+  background: #16a34a;
+  color: #ffffff;
+  border: none;
+  padding: 0.6rem 1.15rem;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+  transition: all var(--transition-fast);
+}
+.btn-excel-export:hover {
+  background: #15803d;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(21, 128, 61, 0.3);
+}
+.btn-excel-export svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.etik-btn-reset-filter {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid var(--border-color, #e2e8f0);
+  padding: 0.55rem 0.95rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  transition: all 0.15s ease;
+}
+.etik-btn-reset-filter:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+.etik-btn-reset-filter svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  flex-shrink: 0;
 }
 
 /* Responsif Mobile */

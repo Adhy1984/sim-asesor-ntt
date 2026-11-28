@@ -8108,24 +8108,134 @@ function changeEtikMonitorPage(page) {
   renderEtikMonitoringTable();
 }
 
+function normalizeEtikCatBase(kat) {
+  const up = String(kat || '').toUpperCase().trim();
+  if (up.indexOf('BERAT') !== -1) return 'BERAT';
+  if (up.indexOf('SEDANG') !== -1) return 'SEDANG';
+  if (up.indexOf('RINGAN') !== -1) return 'RINGAN';
+  return up;
+}
+
+function normalizeEtikLogStatus(logItem) {
+  const raw = String((logItem && logItem.statusWarna) || '').toLowerCase().trim();
+  if (raw.indexOf('nonaktif') !== -1) return 'Nonaktif';
+  if (raw.indexOf('skorsing') !== -1) return 'Skorsing';
+  if (raw === 'sp banp' || raw.indexOf('sp ') === 0 || raw.indexOf('peringatan') !== -1) return 'SP BANP';
+
+  const sanksi = String((logItem && logItem.jenisSanksi) || '').toLowerCase();
+  const noSp = String((logItem && logItem.noSuratSp) || '').toUpperCase();
+  const katBase = normalizeEtikCatBase(logItem && logItem.kategori);
+  if (sanksi.indexOf('nonaktif') !== -1 || noSp.indexOf('SK-NONAKTIF') === 0 || katBase === 'BERAT') return 'Nonaktif';
+  if (sanksi.indexOf('skorsing') !== -1 || noSp.indexOf('SKR-') === 0 || katBase === 'SEDANG') return 'Skorsing';
+  return 'SP BANP';
+}
+
+function getEtikLogFilterValues() {
+  const q = String((document.getElementById('etikLogSearch') && document.getElementById('etikLogSearch').value) || '').toLowerCase().trim();
+  const fKat = String((document.getElementById('etikLogFilterKat') && document.getElementById('etikLogFilterKat').value) || '').toUpperCase().trim();
+  const fSanksi = String((document.getElementById('etikLogFilterSanksi') && document.getElementById('etikLogFilterSanksi').value) || '').trim();
+  return {
+    q: q,
+    fKat: fKat,
+    fSanksi: fSanksi,
+    hasFilter: Boolean(q || fKat || fSanksi)
+  };
+}
+
+function getFilteredSkorsingAsesors() {
+  const flt = getEtikLogFilterValues();
+  const asesors = getAllBaseAsesorsForEtik();
+  const flagged = [];
+
+  asesors.forEach(function (a) {
+    const s = getAsesorEthicsSummary(a.nia, a.nama);
+    if (s.statusKey !== 'Skorsing' && s.statusKey !== 'Nonaktif') return;
+
+    if (flt.fSanksi) {
+      if (flt.fSanksi === 'SP BANP') return;
+      if (s.statusKey !== flt.fSanksi) return;
+    }
+
+    if (flt.fKat) {
+      const hasMatchingCat = (s.logs || []).some(function (l) {
+        return normalizeEtikCatBase(l.kategori) === flt.fKat;
+      });
+      if (!hasMatchingCat) return;
+    }
+
+    if (flt.q) {
+      const mNama = String(a.nama || '').toLowerCase().includes(flt.q);
+      const mNia = String(a.nia || '').toLowerCase().includes(flt.q);
+      const mKab = String(a.kabupaten || '').toLowerCase().includes(flt.q);
+      const mSp = String(s.latestSpNo || '').toLowerCase().includes(flt.q);
+      const mSanksi = String(s.latestSanction || '').toLowerCase().includes(flt.q);
+      const mLogs = (s.logs || []).some(function (l) {
+        return String(l.idLaporan || '').toLowerCase().includes(flt.q) ||
+          String(l.noSuratSp || '').toLowerCase().includes(flt.q) ||
+          String(l.kodeButir || '').toLowerCase().includes(flt.q);
+      });
+      if (!mNama && !mNia && !mKab && !mSp && !mSanksi && !mLogs) return;
+    }
+
+    flagged.push({ raw: a, sum: s });
+  });
+
+  return flagged;
+}
+
+function getFilteredEtikLogs() {
+  const flt = getEtikLogFilterValues();
+  return (ETIK_STATE.logs || []).slice().reverse().filter(function (l) {
+    if (flt.q) {
+      const mId = String(l.idLaporan || '').toLowerCase().includes(flt.q);
+      const mNama = String(l.namaAsesor || '').toLowerCase().includes(flt.q);
+      const mNia = String(l.nia || '').toLowerCase().includes(flt.q);
+      const mKab = String(l.kabupaten || '').toLowerCase().includes(flt.q);
+      const mButir = String(l.kodeButir || '').toLowerCase().includes(flt.q);
+      const mUraian = String(l.uraianButir || '').toLowerCase().includes(flt.q);
+      const mTemuan = String(l.temuanLapangan || '').toLowerCase().includes(flt.q);
+      const mSp = String(l.noSuratSp || '').toLowerCase().includes(flt.q);
+      const mSanksi = String(l.jenisSanksi || '').toLowerCase().includes(flt.q);
+      if (!mId && !mNama && !mNia && !mKab && !mButir && !mUraian && !mTemuan && !mSp && !mSanksi) return false;
+    }
+    if (flt.fKat && normalizeEtikCatBase(l.kategori) !== flt.fKat) return false;
+    if (flt.fSanksi && normalizeEtikLogStatus(l) !== flt.fSanksi) return false;
+    return true;
+  });
+}
+
+function applyEtikLogFilters() {
+  renderEtikSkorsingList();
+  renderEtikLogsTable();
+}
+
+function resetEtikLogFilters() {
+  const elQ = document.getElementById('etikLogSearch');
+  const elKat = document.getElementById('etikLogFilterKat');
+  const elSanksi = document.getElementById('etikLogFilterSanksi');
+  if (elQ) elQ.value = '';
+  if (elKat) elKat.value = '';
+  if (elSanksi) elSanksi.value = '';
+  applyEtikLogFilters();
+}
+
 function renderEtikSkorsingList() {
   const tbody = document.getElementById('tbodyEtikSkorsing');
   const countEl = document.getElementById('etikSkorsingCount');
   if (!tbody) return;
 
-  const asesors = getAllBaseAsesorsForEtik();
-  const flagged = [];
-  asesors.forEach(function (a) {
-    const s = getAsesorEthicsSummary(a.nia, a.nama);
-    if (s.statusKey === 'Skorsing' || s.statusKey === 'Nonaktif') {
-      flagged.push({ raw: a, sum: s });
-    }
-  });
+  const flt = getEtikLogFilterValues();
+  const flagged = getFilteredSkorsingAsesors();
 
-  if (countEl) countEl.textContent = flagged.length + ' Asesor dalam sanksi skorsing / usulan nonaktif';
+  if (countEl) {
+    countEl.textContent = flagged.length + ' Asesor dalam sanksi skorsing / usulan nonaktif' + (flt.hasFilter ? ' (Terfilter)' : '');
+  }
 
   if (flagged.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 1.25rem; color: #64748b;">Tidak ada asesor yang sedang menjalani skorsing atau usulan nonaktif.</td></tr>';
+    const emptyMsg = flt.hasFilter
+      ? 'Tidak ada asesor skorsing / usulan nonaktif yang sesuai dengan filter aktif.'
+      : 'Tidak ada asesor yang sedang menjalani skorsing atau usulan nonaktif.';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 1.25rem; color: #64748b;">' + emptyMsg + '</td></tr>';
     return;
   }
 
@@ -8149,24 +8259,12 @@ function renderEtikLogsTable() {
   const countEl = document.getElementById('etikLogCount');
   if (!tbody) return;
 
-  const q = String((document.getElementById('etikLogSearch') && document.getElementById('etikLogSearch').value) || '').toLowerCase().trim();
-  const fKat = String((document.getElementById('etikLogFilterKat') && document.getElementById('etikLogFilterKat').value) || '').trim();
-  const fSanksi = String((document.getElementById('etikLogFilterSanksi') && document.getElementById('etikLogFilterSanksi').value) || '').trim();
+  const flt = getEtikLogFilterValues();
+  const logs = getFilteredEtikLogs();
 
-  const logs = (ETIK_STATE.logs || []).slice().reverse().filter(function (l) {
-    if (q) {
-      const mId = String(l.idLaporan || '').toLowerCase().includes(q);
-      const mNama = String(l.namaAsesor || '').toLowerCase().includes(q);
-      const mNia = String(l.nia || '').toLowerCase().includes(q);
-      const mSp = String(l.noSuratSp || '').toLowerCase().includes(q);
-      if (!mId && !mNama && !mNia && !mSp) return false;
-    }
-    if (fKat && String(l.kategori || '').toUpperCase() !== fKat) return false;
-    if (fSanksi && String(l.statusWarna || '') !== fSanksi) return false;
-    return true;
-  });
-
-  if (countEl) countEl.textContent = logs.length + ' Catatan Pelanggaran & Arsip SP';
+  if (countEl) {
+    countEl.textContent = logs.length + ' Catatan Pelanggaran & Arsip SP' + (flt.hasFilter ? ' (Terfilter)' : '');
+  }
 
   if (logs.length === 0) {
     tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada arsip pelanggaran yang sesuai filter.</td></tr>';
@@ -8174,7 +8272,8 @@ function renderEtikLogsTable() {
   }
 
   tbody.innerHTML = logs.map(function (l) {
-    const katClass = l.kategori === 'BERAT' ? 'etik-pill-hitam' : (l.kategori === 'SEDANG' ? 'etik-pill-merah' : 'etik-pill-kuning');
+    const katBase = normalizeEtikCatBase(l.kategori);
+    const katClass = katBase === 'BERAT' ? 'etik-pill-hitam' : (katBase === 'SEDANG' ? 'etik-pill-merah' : 'etik-pill-kuning');
     const buktiMarkup = (l.linkBukti && l.linkBukti !== '-')
       ? '<a href="' + escapeHtml(l.linkBukti) + '" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="padding: 3px 8px; font-size: 0.7rem; text-decoration: none;">Lihat</a>'
       : '<span style="color: #94a3b8; font-size: 0.72rem;">-</span>';
@@ -8883,6 +8982,7 @@ function exportEtikToExcel() {
   }
 
   const wb = XLSX.utils.book_new();
+  const flt = getEtikLogFilterValues();
   const asesors = getAllBaseAsesorsForEtik();
 
   // Sheet 1: Rekapitulasi Poin & Status Etik Seluruh Asesor
@@ -8906,9 +9006,10 @@ function exportEtikToExcel() {
   const wsRekap = XLSX.utils.aoa_to_sheet(rekapRows);
   XLSX.utils.book_append_sheet(wb, wsRekap, 'Monitoring Poin Asesor');
 
-  // Sheet 2: Log Lengkap Pelanggaran & Arsip SP
+  // Sheet 2: Log Pelanggaran & Arsip SP (mengikuti filter aktif bila ada)
   const logRows = [['ID Laporan', 'Tanggal', 'NIA', 'Nama Asesor', 'Kabupaten', 'Kategori', 'Kode Butir', 'Uraian Butir', 'Potongan Poin', 'Sisa Poin', 'Status Poin', 'No. Surat SP/SK', 'Masa Skorsing', 'Jenis Sanksi', 'Temuan Lapangan', 'Link Bukti']];
-  (ETIK_STATE.logs || []).forEach(function (l) {
+  const exportLogs = flt.hasFilter ? getFilteredEtikLogs().slice().reverse() : (ETIK_STATE.logs || []);
+  exportLogs.forEach(function (l) {
     logRows.push([
       l.idLaporan, l.tanggal, l.nia, l.namaAsesor, l.kabupaten, l.kategori,
       l.kodeButir, l.uraianButir, '-' + Math.abs(l.poinKurang), l.sisaPoin,
@@ -8920,13 +9021,11 @@ function exportEtikToExcel() {
 
   // Sheet 3: Daftar Asesor Masa Skorsing & Usulan Nonaktif BAN-PDM Pusat
   const skorsingRows = [['No', 'NIA', 'Nama Asesor', 'Kabupaten', 'Sisa Poin', 'Status Sanksi', 'No. SK / Skorsing', 'Masa Berlaku', 'Keterangan']];
-  let skIdx = 0;
-  asesors.forEach(function (a) {
-    const s = getAsesorEthicsSummary(a.nia, a.nama);
-    if (s.statusKey === 'Skorsing' || s.statusKey === 'Nonaktif') {
-      skIdx++;
-      skorsingRows.push([skIdx, a.nia || '-', a.nama || '-', a.kabupaten || '-', s.sisaPoin, s.statusLabel, s.latestSpNo, s.latestSkorsing, s.latestSanction]);
-    }
+  const skorsingList = getFilteredSkorsingAsesors();
+  skorsingList.forEach(function (entry, idx) {
+    const a = entry.raw;
+    const s = entry.sum;
+    skorsingRows.push([idx + 1, a.nia || '-', a.nama || '-', a.kabupaten || '-', s.sisaPoin, s.statusLabel, s.latestSpNo, s.latestSkorsing, s.latestSanction]);
   });
   const wsSkor = XLSX.utils.aoa_to_sheet(skorsingRows);
   XLSX.utils.book_append_sheet(wb, wsSkor, 'Skorsing dan Nonaktif');
@@ -8941,11 +9040,12 @@ function exportEtikToExcel() {
 
   const dateTag = new Date().toISOString().split('T')[0];
   XLSX.writeFile(wb, 'Laporan_Kode_Etik_Sanksi_BAN_PDM_NTT_' + dateTag + '.xlsx');
-  showToast('Laporan Excel untuk BAN-PDM Pusat berhasil diunduh.');
+  showToast('Laporan Excel untuk BAN-PDM Pusat' + (flt.hasFilter ? ' (Terfilter)' : '') + ' berhasil diunduh.');
 }
 
 function printEtikReportPdf() {
-  const logs = ETIK_STATE.logs || [];
+  const flt = getEtikLogFilterValues();
+  const logs = flt.hasFilter ? getFilteredEtikLogs().slice().reverse() : (ETIK_STATE.logs || []);
   const asesors = getAllBaseAsesorsForEtik();
   const flagged = [];
   asesors.forEach(function (a) {
