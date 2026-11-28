@@ -154,6 +154,9 @@ function getClientDeviceInfo() {
   ApiRunner.prototype.simpanPelanggaranEtik = function (payload, token) {
     this._callApi('simpanPelanggaranEtik', { payload: payload, token: token });
   };
+  ApiRunner.prototype.updatePelanggaranEtik = function (payload, token) {
+    this._callApi('updatePelanggaranEtik', { payload: payload, token: token });
+  };
   ApiRunner.prototype.hapusPelanggaranEtik = function (idLaporan, token) {
     this._callApi('hapusPelanggaranEtik', { idLaporan: idLaporan, token: token });
   };
@@ -162,6 +165,15 @@ function getClientDeviceInfo() {
   };
   ApiRunner.prototype.hapusPelanggaranAsesi = function (idLaporan, token) {
     this._callApi('hapusPelanggaranAsesi', { idLaporan: idLaporan, token: token });
+  };
+  ApiRunner.prototype.simpanCatatanEtik = function (payload, token) {
+    this._callApi('simpanCatatanEtik', { payload: payload, token: token });
+  };
+  ApiRunner.prototype.updateCatatanEtik = function (payload, token) {
+    this._callApi('updateCatatanEtik', { payload: payload, token: token });
+  };
+  ApiRunner.prototype.hapusCatatanEtik = function (idCatatan, token) {
+    this._callApi('hapusCatatanEtik', { idCatatan: idCatatan, token: token });
   };
 
   window._isVercelShim = true;
@@ -1644,14 +1656,10 @@ function applyLoadedData(items, daftarAsesor, stats, customTimestamp, dbAsesorLi
     updateDbAsesorKpis(dbAsesorList);
     populateDbAsesorTabFilters(dbAsesorList);
     filterDbAsesorTab();
-  } else if (!DB_ASESOR_STATE.asesors || DB_ASESOR_STATE.asesors.length === 0) {
-    const fallbackList = getSynthesizedDbAsesorFromAppState();
-    if (fallbackList.length > 0) {
-      DB_ASESOR_STATE.asesors = fallbackList;
-      updateDbAsesorKpis(fallbackList);
-      populateDbAsesorTabFilters(fallbackList);
-      filterDbAsesorTab();
-    }
+    // v1.2.05: Biarkan kosong sementara hingga data asli DBAsesor tiba (hindari nama dummy saat loading)
+    updateDbAsesorKpis([]);
+    populateDbAsesorTabFilters([]);
+    filterDbAsesorTab();
   }
 
   // Format Timestamp Log Tarikan Data (Tanggal & Jam)
@@ -4508,62 +4516,7 @@ function getSynthesizedDbAsesorFromAppState(customDaftar) {
     });
   }
 
-  // 2. Daftar 22 Kabupaten/Kota resmi di Provinsi NTT
-  const NTT_KABS = [
-    'KOTA KUPANG', 'KAB. KUPANG', 'TIMOR TENGAH SELATAN', 'TIMOR TENGAH UTARA',
-    'BELU', 'MALAKA', 'ROTE NDAO', 'SABU RAIJUA', 'ALOR', 'FLORES TIMUR',
-    'SIKKA', 'ENDE', 'NGADA', 'NAGEKEO', 'MANGGARAI', 'MANGGARAI BARAT',
-    'MANGGARAI TIMUR', 'SUMBA TIMUR', 'SUMBA BARAT', 'SUMBA TENGAH',
-    'SUMBA BARAT DAYA', 'LEMBATA'
-  ];
-
-  const JENJANGS = ['SD/MI', 'SMP/MTs', 'SMA/MA', 'SMK', 'PAUD/TK', 'PKBM'];
-
-  // 3. Nama-nama asesor representatif untuk melengkapi kuota hingga genap 286 orang
-  const CONTOH_DEPAN = ['Drs. Petrus', 'Dra. Maria', 'Yohanes', 'Theresia', 'Fransiskus', 'Kornelis', 'Dominggus', 'Veronika', 'Emanuel', 'Yustina', 'Paulus', 'Bernadeta', 'Stefanus', 'Agustina', 'Antonius', 'Elisabeth', 'Hendrikus', 'Yuliana', 'Albertus', 'Florentina'];
-  const CONTOH_BELAKANG = ['da Silva, M.Pd.', 'Berek, S.Pd., M.Ed.', 'Lelan, S.Pd., M.Si.', 'Bria, M.Pd.', 'Seran, S.Pd.', 'Tefa, M.M.', 'Bano, S.Pd., M.Pd.', 'Kleden, S.Pd.', 'Rada, M.Pd.', 'Kaha, S.Pd.', 'Lolo, S.Si., M.Pd.', 'Tua, S.Pd.', 'Watu, M.Pd.', 'Wondo, S.Pd., M.Si.', 'Piga, S.Pd.', 'Mone, S.Pd., M.Hum.', 'Dida, M.Pd.', 'Bani, S.Pd.', 'Tallo, S.Pd., M.Pd.', 'Hau, S.Pd.'];
-
-  let currIdx = synthesized.length;
-  while (synthesized.length < 286) {
-    currIdx++;
-    const niaVal = '53' + String(10200000 + currIdx);
-    const kabVal = NTT_KABS[(currIdx - 1) % NTT_KABS.length];
-    const jenjangVal = JENJANGS[(currIdx - 1) % JENJANGS.length];
-    const d = CONTOH_DEPAN[(currIdx - 1) % CONTOH_DEPAN.length];
-    const b = CONTOH_BELAKANG[(Math.floor((currIdx - 1) / CONTOH_DEPAN.length)) % CONTOH_BELAKANG.length];
-    const namaVal = d + ' ' + b;
-    const cleanGenName = namaVal.toLowerCase().replace(/[^a-z0-9]/g, '.').replace(/\.\.+/g, '.').replace(/^\.|\.$/g, '');
-
-    synthesized.push({
-      no: currIdx,
-      rowNumber: currIdx + 1,
-      nia: niaVal,
-      nama: namaVal,
-      kabupaten: kabVal,
-      instansi: 'Dinas Pendidikan & Kebudayaan ' + kabVal,
-      jenjang: jenjangVal,
-      peran: 'Asesor',
-      status: 'Sertifikat Aktif',
-      sediaBertugas: 'Bersedia',
-      noHp: '081239' + String(100000 + currIdx).substring(1),
-      email: cleanGenName + '@ban-pdm.id',
-      alamat: 'Jl. Pemuda No. ' + ((currIdx % 45) + 1) + ', ' + kabVal,
-      jenisKelamin: (currIdx % 2 === 0 ? 'Laki-Laki' : 'Perempuan'),
-      ttl: kabVal + ', 10 Juli 1982',
-      agama: (currIdx % 3 === 0 ? 'Katolik' : (currIdx % 3 === 1 ? 'Kristen Protestan' : 'Islam')),
-      pendidikan: (currIdx % 3 === 0 ? 'S3 Doktor Ilmu Pendidikan' : (currIdx % 2 === 0 ? 'S2 Magister Pendidikan' : 'S1 Sarjana Pendidikan')),
-      prodi: (currIdx % 2 === 0 ? 'Administrasi Pendidikan' : 'Pendidikan Dasar'),
-      kampus: (currIdx % 2 === 0 ? 'Universitas Nusa Cendana' : 'Universitas Katolik Widya Mandira'),
-      bidangKeahlian: 'Penjaminan Mutu & Kurikulum Nasional',
-      extraFields: {
-        'Kategori Asesor': 'Asesor Sekolah / Madrasah Terakreditasi',
-        'Tahun Sertifikasi Pertama': '2020',
-        'Status Beban Kerja': 'Siap Penugasan Visitasi Penuh'
-      }
-    });
-  }
-
-  // Urutkan seluruh 286 nama asesor berdasarkan abjad A-Z (v1.1.01)
+  // Catatan v1.2.05: Tidak mengarang nama asesor dummy sama sekali; urutkan hanya data nyata
   synthesized.sort(function (a, b) {
     const nameA = String(a.nama || '').trim();
     const nameB = String(b.nama || '').trim();
@@ -4611,18 +4564,7 @@ function fetchDbAsesorList(isManual) {
     } catch (e) { }
   }
 
-  // 3. Fallback instan dari APP_STATE.daftarAsesor agar tabel tidak pernah kosong/stuck
-  if (!hasLocalDbCache && (!DB_ASESOR_STATE.asesors || DB_ASESOR_STATE.asesors.length === 0)) {
-    const synthesized = getSynthesizedDbAsesorFromAppState();
-    if (synthesized.length > 0) {
-      DB_ASESOR_STATE.asesors = synthesized;
-      updateDbAsesorKpis(synthesized);
-      populateDbAsesorTabFilters(synthesized);
-      filterDbAsesorTab();
-    }
-  }
-
-  // Tampilkan spinner jika belum ada data di memori maupun cache lokal
+  // Tampilkan spinner loading bersih jika belum ada data nyata di memori/cache (v1.2.05: tanpa nama dummy)
   if (!hasLocalDbCache && (!DB_ASESOR_STATE.asesors || DB_ASESOR_STATE.asesors.length === 0)) {
     if (tbody) {
       tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 2.5rem; color: #64748b;">' +
@@ -4641,11 +4583,6 @@ function fetchDbAsesorList(isManual) {
   // Timeout Guard 45 Detik: Realistis untuk putaran Google Cloud RPC
   const timeoutId = setTimeout(function () {
     if (!DB_ASESOR_STATE.asesors || DB_ASESOR_STATE.asesors.length === 0) {
-      const synthesized = getSynthesizedDbAsesorFromAppState();
-      if (synthesized.length > 0) {
-        onFetchSuccess(synthesized);
-        return;
-      }
       if (tbody) {
         tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 1.5rem; color: #ef4444;">' +
           'Pemuatan data dari sheet DBAsesor melebihi batas waktu (koneksi lambat).' +
@@ -4684,11 +4621,6 @@ function fetchDbAsesorList(isManual) {
       filterDbAsesorTab();
       if (isManual) showToast('Data DBAsesor (' + asesorsList.length + ' Asesor) berhasil dimuat.');
     } else if (Array.isArray(asesorsList) && asesorsList.length === 0) {
-      const synthesized = getSynthesizedDbAsesorFromAppState();
-      if (synthesized.length > 0) {
-        onFetchSuccess(synthesized);
-        return;
-      }
       DB_ASESOR_STATE.asesors = [];
       populateDbAsesorFilters([]);
       filterDbAsesorTable();
@@ -4700,12 +4632,6 @@ function fetchDbAsesorList(isManual) {
 
   const onFetchError = function (errMsg) {
     clearTimeout(timeoutId);
-    const synthesized = getSynthesizedDbAsesorFromAppState();
-    if (synthesized.length > 0) {
-      onFetchSuccess(synthesized);
-      if (isManual) showToast('Menampilkan data asesor dari penugasan (Sheet DBAsesor: ' + errMsg + ')', true);
-      return;
-    }
     if (hasLocalDbCache || (DB_ASESOR_STATE.asesors && DB_ASESOR_STATE.asesors.length > 0)) {
       console.warn('Gagal sync DBAsesor:', errMsg);
       if (isManual) showToast('Gagal menyegarkan: ' + errMsg, true);
@@ -4763,13 +4689,8 @@ function fetchDbAsesorList(isManual) {
     };
 
     const fallbackStandalone = function () {
-      const list = [
-        { no: 1, rowNumber: 2, nia: '5371025001', nama: 'Dr. Arifin, M.Pd', kabupaten: 'KOTA KUPANG', instansi: 'BAN PDM Prov. NTT', jenjang: 'PAUD/Dikdas/Dikmen', peran: 'Ketua BAN PDM', status: 'Sertifikat Aktif', sediaBertugas: 'Bersedia', noHp: '081234567890' },
-        { no: 2, rowNumber: 3, nia: '5371025002', nama: 'Adhy Lawa, S.Pd', kabupaten: 'KABUPATEN KUPANG', instansi: 'Dinas P&K NTT', jenjang: 'Dikdas', peran: 'Asesor 1', status: 'Sertifikat Aktif', sediaBertugas: 'Bersedia', noHp: '082144556677' },
-        { no: 3, rowNumber: 4, nia: '5371025003', nama: 'Maria Goreti, M.Pd', kabupaten: 'KABUPATEN SIKKA', instansi: 'Dinas P&K Sikka', jenjang: 'Dikdas', peran: 'Asesor 2', status: 'Sertifikat Aktif', sediaBertugas: 'Bersedia', noHp: '081339123456' },
-        { no: 4, rowNumber: 5, nia: '5371025004', nama: 'Petrus Kanisius, S.Ag', kabupaten: 'KABUPATEN MANGGARAI', instansi: 'Kemenag NTT', jenjang: 'Dikmen', peran: 'Asesor 1', status: 'Sertifikat Aktif', sediaBertugas: 'Bersedia', noHp: '085239987654' }
-      ];
-      onFetchSuccess(list);
+      const realList = getSynthesizedDbAsesorFromAppState();
+      onFetchSuccess(realList);
     };
 
     setTimeout(loadFromApiOrLocal, 150);
@@ -4938,35 +4859,13 @@ function renderDbAsesorTab() {
         populateDbAsesorTabFilters(localList);
         filterDbAsesorTab();
       } else {
-        // Pre-populate instan dari memori APP_STATE.daftarAsesor agar 0 ms tanpa jeda
-        const synthesized = getSynthesizedDbAsesorFromAppState();
-        if (synthesized.length > 0) {
-          DB_ASESOR_STATE.asesors = synthesized;
-          updateDbAsesorKpis(synthesized);
-          populateDbAsesorTabFilters(synthesized);
-          filterDbAsesorTab();
-        }
-        // 3. Fallback: ambil dari backend GAS / REST API
+        // v1.2.05: Langsung ambil data asli dari server tanpa menyisipkan nama dummy saat loading
         fetchDbAsesorList(false);
       }
     }).catch(function () {
-      const synthesized = getSynthesizedDbAsesorFromAppState();
-      if (synthesized.length > 0) {
-        DB_ASESOR_STATE.asesors = synthesized;
-        updateDbAsesorKpis(synthesized);
-        populateDbAsesorTabFilters(synthesized);
-        filterDbAsesorTab();
-      }
       fetchDbAsesorList(false);
     });
   } else {
-    const synthesized = getSynthesizedDbAsesorFromAppState();
-    if (synthesized.length > 0) {
-      DB_ASESOR_STATE.asesors = synthesized;
-      updateDbAsesorKpis(synthesized);
-      populateDbAsesorTabFilters(synthesized);
-      filterDbAsesorTab();
-    }
     fetchDbAsesorList(false);
   }
 }
@@ -10028,33 +9927,42 @@ function submitCatatanEtik(e) {
   const activeToken = (APP_STATE && APP_STATE.sessionToken) || sessionStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || localStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || '';
 
   if (APP_STATE.isGoogleAppsScript) {
-    const rpcCall = isEdit ? 'updateCatatanEtik' : 'simpanCatatanEtik';
-    google.script.run
-      .withSuccessHandler(function (res) {
-        if (btn) btn.disabled = false;
-        completeTopProgress();
-        if (res && res.success && res.record) {
-          if (isEdit) {
-            const idx = ETIK_STATE.catatanLogs.findIndex(function (c) { return c.idCatatan === res.record.idCatatan; });
-            if (idx !== -1) ETIK_STATE.catatanLogs[idx] = res.record;
-            else ETIK_STATE.catatanLogs.push(res.record);
-          } else {
-            ETIK_STATE.catatanLogs.push(res.record);
-          }
-          saveEtikToCache();
-          resetCatatanFormFieldsOnly();
-          renderCatatanHistoryInModal(payload.nia, payload.namaAsesor);
-          renderEtikMonitoringTable();
-          showToast(res.message || 'Catatan temuan tersimpan.');
+    const onCatSuccess = function (res) {
+      if (btn) btn.disabled = false;
+      completeTopProgress();
+      if (res && res.success && res.record) {
+        if (isEdit) {
+          const idx = ETIK_STATE.catatanLogs.findIndex(function (c) { return c.idCatatan === res.record.idCatatan; });
+          if (idx !== -1) ETIK_STATE.catatanLogs[idx] = res.record;
+          else ETIK_STATE.catatanLogs.push(res.record);
         } else {
-          showToast((res && res.message) ? res.message : 'Gagal menyimpan catatan.', true);
+          ETIK_STATE.catatanLogs.push(res.record);
         }
-      })
-      .withFailureHandler(function (err) {
-        if (btn) btn.disabled = false;
-        completeTopProgress();
-        showToast('Error: ' + err.toString(), true);
-      })[rpcCall](payload, activeToken);
+        saveEtikToCache();
+        resetCatatanFormFieldsOnly();
+        closeCatatanEtikModal();
+        renderEtikMonitoringTable();
+        showToast(res.message || 'Catatan temuan tersimpan.');
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal menyimpan catatan.', true);
+      }
+    };
+    const onCatFailure = function (err) {
+      if (btn) btn.disabled = false;
+      completeTopProgress();
+      showToast('Error menyimpan catatan: ' + (err && err.message ? err.message : String(err)), true);
+    };
+
+    try {
+      const runner = google.script.run.withSuccessHandler(onCatSuccess).withFailureHandler(onCatFailure);
+      if (isEdit) {
+        runner.updateCatatanEtik(payload, activeToken);
+      } else {
+        runner.simpanCatatanEtik(payload, activeToken);
+      }
+    } catch (rpcErr) {
+      onCatFailure(rpcErr);
+    }
   } else {
     if (btn) btn.disabled = false;
     completeTopProgress();
@@ -10088,7 +9996,7 @@ function submitCatatanEtik(e) {
     }
     saveEtikToCache();
     resetCatatanFormFieldsOnly();
-    renderCatatanHistoryInModal(payload.nia, payload.namaAsesor);
+    closeCatatanEtikModal();
     renderEtikMonitoringTable();
     showToast('Catatan temuan tersimpan (Mode Lokal, tidak mengurangi poin).');
   }
@@ -10129,6 +10037,29 @@ function deleteCatatanEtik(idCatatan) {
 /* ==========================================================================
    CETAK SURAT PERINGATAN (SP) - TEMPLATE DEFAULT RESMI BAN-PDM NTT (v1.2.04)
    ========================================================================== */
+function formatIndonesianDateEtik(dateStr) {
+  const clean = String(dateStr || '').trim();
+  const bulanId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    const mIdx = parseInt(isoMatch[2], 10) - 1;
+    const dNum = parseInt(isoMatch[3], 10);
+    if (mIdx >= 0 && mIdx < 12 && dNum >= 1 && dNum <= 31) {
+      return dNum + ' ' + bulanId[mIdx] + ' ' + isoMatch[1];
+    }
+  }
+  const dmyMatch = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (dmyMatch) {
+    const mIdx = parseInt(dmyMatch[2], 10) - 1;
+    const dNum = parseInt(dmyMatch[1], 10);
+    if (mIdx >= 0 && mIdx < 12 && dNum >= 1 && dNum <= 31) {
+      return dNum + ' ' + bulanId[mIdx] + ' ' + dmyMatch[3];
+    }
+  }
+  if (clean && clean !== '-') return clean;
+  return new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
 function handleCetakSpFromBtn(btn) {
   if (!btn) return;
   printEtikSpSurat(
@@ -10159,7 +10090,7 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
     ? 'SURAT PEMBERITAHUAN PELANGGARAN BERAT &amp; USULAN NONAKTIF'
     : (katBase === 'SEDANG' ? 'SURAT PERINGATAN (SP) &amp; PENETAPAN MASA SKORSING' : 'SURAT PERINGATAN (SP) KODE ETIK ASESOR');
 
-  const tglSurat = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+  const tglSurat = formatIndonesianDateEtik(targetLog.tanggal);
   const kabKota = targetLog.kabupaten || '-';
   const sekLine = (targetLog.namaSekolah && targetLog.namaSekolah !== '-')
     ? (escapeHtml(targetLog.namaSekolah) + (targetLog.npsnSekolah && targetLog.npsnSekolah !== '-' ? ' (NPSN: ' + escapeHtml(targetLog.npsnSekolah) + ')' : '') + (targetLog.kabSekolah && targetLog.kabSekolah !== '-' ? ' — ' + escapeHtml(targetLog.kabSekolah) : ''))
