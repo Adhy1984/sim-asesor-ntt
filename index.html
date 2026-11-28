@@ -1360,12 +1360,13 @@
                   <th style="min-width: 145px; text-align: left;">Sisa Poin (Modal 90)</th>
                   <th style="width: 120px; text-align: center;">Riwayat (R/S/B)</th>
                   <th style="width: 130px; text-align: center;">Indikator Status</th>
-                  <th style="width: 175px; text-align: center;">Aksi</th>
+                  <th style="min-width: 215px; text-align: center;">Aksi</th>
+                  <th style="min-width: 140px; text-align: center;">Catatan</th>
                 </tr>
               </thead>
               <tbody id="tbodyEtikMonitoring">
                 <tr>
-                  <td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">Memuat monitoring poin etik asesor...</td>
+                  <td colspan="8" style="text-align: center; padding: 2rem; color: #64748b;">Memuat monitoring poin etik asesor...</td>
                 </tr>
               </tbody>
             </table>
@@ -1458,10 +1459,11 @@
                   <th style="min-width: 180px; text-align: left;">Nomor SK / Skorsing</th>
                   <th style="min-width: 170px; text-align: left;">Masa Berlaku Sanksi</th>
                   <th style="min-width: 180px; text-align: left;">Keterangan Sanksi</th>
+                  <th style="width: 115px; text-align: center;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tbodyEtikSkorsing">
-                <tr><td colspan="7" style="text-align: center; padding: 1.25rem; color: #64748b;">Tidak ada asesor dalam masa skorsing.</td></tr>
+                <tr><td colspan="8" style="text-align: center; padding: 1.25rem; color: #64748b;">Tidak ada asesor dalam masa skorsing.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1486,7 +1488,7 @@
                   <th style="width: 90px; text-align: center;">Poin</th>
                   <th style="min-width: 165px; text-align: left;">No. SP / Sanksi BANP</th>
                   <th style="width: 90px; text-align: center;">Bukti</th>
-                  <th style="width: 75px; text-align: center;">Aksi</th>
+                  <th style="min-width: 175px; text-align: center;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tbodyEtikLogs">
@@ -2563,6 +2565,128 @@
         <button type="button" class="btn-secondary" onclick="closeRiwayatEtikModal()">Tutup</button>
         <button type="button" class="btn-primary" id="btnRiwayatAddViolation">+ Catat Pelanggaran Asesor Ini</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL CATATAN TEMUAN NON-POIN ASESOR (v1.2.04) -->
+  <div class="modal-backdrop" id="modalCatatanEtik" onclick="if(event.target===this) closeCatatanEtikModal()">
+    <div class="modal-window modal-window-lg" style="max-width: 820px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="catatanEtikModalTitle" style="margin: 0;">Catatan Temuan Pembinaan Asesor</h3>
+          <span id="catatanEtikModalSubtitle" style="font-size: 0.76rem; color: #64748b;">Dokumentasi temuan non-poin (Tidak mengurangi saldo 90 poin asesor)</span>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeCatatanEtikModal()">&times;</button>
+      </div>
+      <form id="formCatatanEtik" onsubmit="submitCatatanEtik(event)">
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto; padding: 1.15rem 1.35rem;">
+          <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 0.65rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.76rem; color: #312e81; font-weight: 600;">
+            Catatan ini hanya memberi tanda pengawasan pada nama asesor dan <strong>TIDAK memotong poin</strong> kode etik maupun mengubah status warna Hijau/Kuning/Merah/Hitam.
+          </div>
+
+          <div id="catatanEtikHistoryBox" style="margin-bottom: 1rem;"></div>
+
+          <div class="etik-subcard-box">
+            <div class="etik-subcard-title">
+              <span id="catatanFormHeaderLabel">1. Tambah Catatan Asesor 1 &amp; Tanggal</span>
+              <span style="font-weight: 500; text-transform: none; color: #64748b;">Ketik nama atau NIA untuk memfilter cepat</span>
+            </div>
+            <div class="etik-modal-grid-asesor1">
+              <div>
+                <label for="catatanSearchAsesor1" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Nama Asesor 1 *</label>
+                <div class="etik-search-wrapper">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="catatanSearchAsesor1" class="form-control etik-asesor-search-input" placeholder="Cari nama atau NIA asesor 1..." oninput="filterCatatanAsesorSelect('1', this.value)" autocomplete="off">
+                </div>
+                <select id="catatanInputAsesor1" class="custom-select" onchange="onCatatanAsesor1Change()" required>
+                  <option value="">-- Pilih Asesor 1 --</option>
+                </select>
+              </div>
+              <div>
+                <label for="catatanInputKab1" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Kab/Kota Asesor 1</label>
+                <input type="text" id="catatanInputKab1" class="form-control" placeholder="-" readonly>
+              </div>
+              <div>
+                <label for="catatanInputTanggal" class="form-label" style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Tanggal Catatan *</label>
+                <input type="date" id="catatanInputTanggal" class="form-control" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="etik-subcard-box">
+            <div class="etik-subcard-title">
+              <span>2. Nama Asesor 2 / Pasangan Tim (Opsional)</span>
+              <span style="font-weight: 500; text-transform: none; color: #64748b;">Jika visitasi bersama pasangan asesor</span>
+            </div>
+            <div class="etik-modal-grid-3col">
+              <div>
+                <label for="catatanSearchAsesor2" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Nama Asesor 2</label>
+                <div class="etik-search-wrapper">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="catatanSearchAsesor2" class="form-control etik-asesor-search-input" placeholder="Cari nama atau NIA asesor 2..." oninput="filterCatatanAsesorSelect('2', this.value)" autocomplete="off">
+                </div>
+                <select id="catatanInputAsesor2" class="custom-select" onchange="onCatatanAsesor2Change()">
+                  <option value="">-- Tidak Ada / Opsional --</option>
+                </select>
+              </div>
+              <div>
+                <label for="catatanInputNia2" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">NIA Asesor 2</label>
+                <input type="text" id="catatanInputNia2" class="form-control" placeholder="-" readonly>
+              </div>
+              <div>
+                <label for="catatanInputKab2" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Kab/Kota Asesor 2</label>
+                <input type="text" id="catatanInputKab2" class="form-control" placeholder="-" readonly>
+              </div>
+            </div>
+          </div>
+
+          <div class="etik-subcard-box">
+            <div class="etik-subcard-title">
+              <span>3. Data Sekolah yang Divisitasi</span>
+              <span style="font-weight: 500; text-transform: none; color: #64748b;">Pilih dari daftar sekolah atau ketik manual</span>
+            </div>
+            <div class="etik-modal-grid-3col">
+              <div>
+                <label for="catatanInputSekolah" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Nama Sekolah Divisitasi</label>
+                <input type="text" id="catatanInputSekolah" list="etikSekolahDatalist" class="form-control" placeholder="Ketik / pilih nama sekolah..." oninput="onCatatanSekolahInput(this.value)">
+              </div>
+              <div>
+                <label for="catatanInputNpsn" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">NPSN</label>
+                <input type="text" id="catatanInputNpsn" class="form-control" placeholder="Contoh: 5030xxxx">
+              </div>
+              <div>
+                <label for="catatanInputKabSekolah" class="form-label" style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Kab/Kota Sekolah</label>
+                <input type="text" id="catatanInputKabSekolah" class="form-control" placeholder="Kabupaten / Kota Sekolah">
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 0.85rem;">
+            <label for="catatanInputUraian" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">4. Uraian Catatan Temuan *</label>
+            <textarea id="catatanInputUraian" class="form-control" rows="3" placeholder="Tuliskan catatan temuan pembinaan lapangan (tidak mengurangi poin)..." required></textarea>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem;">
+            <div>
+              <label for="catatanInputFileBukti" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">5. Unggah Bukti (Foto / PDF, Maks 3 MB)</label>
+              <input type="file" id="catatanInputFileBukti" class="form-control" accept="image/*,.pdf" onchange="handleCatatanFileSelect(this)" style="padding: 0.45rem;">
+              <div id="catatanFilePreviewLabel" style="font-size: 0.72rem; color: #64748b; margin-top: 4px;">Belum ada file dipilih</div>
+            </div>
+            <div>
+              <label for="catatanInputLinkBukti" class="form-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">Atau Link Bukti Manual (Google Drive / URL)</label>
+              <input type="url" id="catatanInputLinkBukti" class="form-control" placeholder="https://drive.google.com/...">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="padding: 0.85rem 1.35rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.5rem;">
+          <button type="button" class="btn-secondary" id="btnCancelEditCatatan" style="display: none;" onclick="cancelEditCatatanMode()">Batal Edit</button>
+          <button type="button" class="btn-secondary" onclick="closeCatatanEtikModal()">Tutup</button>
+          <button type="submit" class="btn-primary" id="btnSubmitCatatanEtik">
+            <span>Simpan Catatan (Non-Poin)</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

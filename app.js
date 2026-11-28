@@ -7699,10 +7699,12 @@ const KODE_ETIK_CATALOG = {
 const ETIK_STATE = {
   logs: [],
   asesiLogs: [],
+  catatanLogs: [],
   activeSubTab: 'monitoring',
   activeModalCat: 'RINGAN',
   selectedButirCodes: {},
   editingIdLaporan: '',
+  editingIdCatatan: '',
   monitorPage: 1,
   monitorPageSize: 25,
   pendingFileBase64: '',
@@ -7711,6 +7713,9 @@ const ETIK_STATE = {
   pendingAsesiFileBase64: '',
   pendingAsesiFileName: '',
   pendingAsesiFileMime: '',
+  pendingCatatanFileBase64: '',
+  pendingCatatanFileName: '',
+  pendingCatatanFileMime: '',
   isFetchedOnce: false
 };
 
@@ -7726,6 +7731,7 @@ function loadEtikCacheAndSync() {
       if (parsed && Array.isArray(parsed.logs)) {
         ETIK_STATE.logs = parsed.logs;
         ETIK_STATE.asesiLogs = Array.isArray(parsed.asesiLogs) ? parsed.asesiLogs : [];
+        ETIK_STATE.catatanLogs = Array.isArray(parsed.catatanLogs) ? parsed.catatanLogs : [];
         if (typeof renderDbAsesorTablePage === 'function') renderDbAsesorTablePage();
       }
     }
@@ -7738,6 +7744,7 @@ function loadEtikCacheAndSync() {
         if (snap && Array.isArray(snap.logs)) {
           ETIK_STATE.logs = snap.logs;
           ETIK_STATE.asesiLogs = Array.isArray(snap.asesiLogs) ? snap.asesiLogs : [];
+          ETIK_STATE.catatanLogs = Array.isArray(snap.catatanLogs) ? snap.catatanLogs : [];
           renderAllEtikViews();
         }
       }).catch(function () { });
@@ -7752,6 +7759,7 @@ function saveEtikToCache() {
   const payload = {
     logs: ETIK_STATE.logs || [],
     asesiLogs: ETIK_STATE.asesiLogs || [],
+    catatanLogs: ETIK_STATE.catatanLogs || [],
     savedAt: Date.now()
   };
   try {
@@ -7763,6 +7771,7 @@ function saveEtikToCache() {
         key: 'ETIK_SNAPSHOT',
         logs: payload.logs,
         asesiLogs: payload.asesiLogs,
+        catatanLogs: payload.catatanLogs,
         savedAt: payload.savedAt
       }).catch(function () { });
     } catch (eDex) { }
@@ -7783,6 +7792,7 @@ function fetchEtikData(isManual) {
         if (res && res.success) {
           ETIK_STATE.logs = Array.isArray(res.logs) ? res.logs : [];
           ETIK_STATE.asesiLogs = Array.isArray(res.asesiLogs) ? res.asesiLogs : [];
+          ETIK_STATE.catatanLogs = Array.isArray(res.catatanLogs) ? res.catatanLogs : [];
           ETIK_STATE.isFetchedOnce = true;
           saveEtikToCache();
           renderAllEtikViews();
@@ -7805,6 +7815,16 @@ function fetchEtikData(isManual) {
       if (isManual) showToast('Data Kode Etik disegarkan (Mode Lokal).');
     }, 150);
   }
+}
+
+function getCatatanForAsesor(nia, nama) {
+  const normNia = String(nia || '').trim().toLowerCase();
+  const normNama = String(nama || '').trim().toUpperCase();
+  return (ETIK_STATE.catatanLogs || []).filter(function (c) {
+    const cNia = String(c.nia || '').trim().toLowerCase();
+    const cNama = String(c.namaAsesor || '').trim().toUpperCase();
+    return (normNia && normNia !== '-' && cNia === normNia) || (normNama && cNama === normNama);
+  });
 }
 
 /**
@@ -8125,16 +8145,25 @@ function renderEtikMonitoringTable() {
   const pageItems = enriched.slice(startIdx, endIdx);
 
   if (pageItems.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">Tidak ditemukan data asesor yang sesuai filter.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #64748b;">Tidak ditemukan data asesor yang sesuai filter.</td></tr>';
   } else {
     tbody.innerHTML = pageItems.map(function (entry, idx) {
       const a = entry.raw;
       const s = entry.sum;
       const pct = Math.round((s.sisaPoin / 90) * 100);
+      const catList = getCatatanForAsesor(a.nia, a.nama);
+      const catCount = catList.length;
+      const noteNameBadge = catCount > 0
+        ? '<span class="etik-note-badge-inline" title="Asesor memiliki ' + catCount + ' catatan pembinaan (non-poin)"><span class="etik-catatan-dot"></span>Catatan (' + catCount + ')</span>'
+        : '';
+      const catBtnMarkup = catCount > 0
+        ? '<button type="button" class="btn-etik-catatan-has" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikCatatanBtnClick(this)" title="Lihat / Tambah Catatan Temuan Asesor Ini"><span class="etik-catatan-dot"></span><span>Ada ' + catCount + ' Catatan</span></button>'
+        : '<button type="button" class="btn-etik-catatan-empty" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikCatatanBtnClick(this)" title="Tulis Catatan Temuan (Tanpa Potong Poin)">+ Catatan</button>';
+
       return '<tr style="border-bottom: 1px solid #e2e8f0;">' +
         '<td class="center" style="font-weight: 600; color: #64748b;">' + (startIdx + idx + 1) + '</td>' +
         '<td style="padding: 8px 10px;">' +
-          '<div style="font-weight: 700; color: #0f172a;">' + escapeHtml(a.nama || '-') + '</div>' +
+          '<div style="font-weight: 700; color: #0f172a;">' + escapeHtml(a.nama || '-') + noteNameBadge + '</div>' +
           '<div style="font-size: 0.72rem; color: #2563eb; font-family: monospace;">NIA: ' + escapeHtml(a.nia || '-') + '</div>' +
         '</td>' +
         '<td style="color: #334155;">' + escapeHtml(a.kabupaten || '-') + '</td>' +
@@ -8160,11 +8189,11 @@ function renderEtikMonitoringTable() {
           (s.recoveredCount > 0 ? '<div style="font-size: 0.66rem; color: #1d4ed8; margin-top: 3px; font-weight: 600;">Pulih 1 Thn (' + s.recoveredCount + ' lama)</div>' : '') +
         '</td>' +
         '<td class="center">' +
-          '<div style="display: flex; justify-content: center; gap: 0.35rem; flex-wrap: wrap;">' +
+          '<div class="etik-aksi-inline">' +
             '<button type="button" class="btn-profil-detail" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikBadgeClick(this)" title="Lihat Detail Riwayat Poin & Sanksi">' +
               '<span>Riwayat</span>' +
             '</button>' +
-            '<button type="button" class="btn-secondary" style="padding: 4px 8px; font-size: 0.72rem;" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikLaporBtnClick(this)" title="Catat Pelanggaran untuk Asesor Ini">' +
+            '<button type="button" class="btn-secondary btn-etik-lapor-sm" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikLaporBtnClick(this)" title="Catat Pelanggaran untuk Asesor Ini">' +
               '+ Lapor' +
             '</button>' +
             '<button type="button" class="btn-etik-edit" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikMonitorEditClick(this)" ' + ((s.allLogs && s.allLogs.length > 0) ? 'title="Edit Laporan Pelanggaran Asesor Ini"' : 'disabled title="Belum ada catatan pelanggaran untuk diedit"') + '>' +
@@ -8172,6 +8201,7 @@ function renderEtikMonitoringTable() {
             '</button>' +
           '</div>' +
         '</td>' +
+        '<td class="center">' + catBtnMarkup + '</td>' +
       '</tr>';
     }).join('');
   }
@@ -8341,13 +8371,15 @@ function renderEtikSkorsingList() {
     const emptyMsg = flt.hasFilter
       ? 'Tidak ada asesor skorsing / usulan nonaktif yang sesuai dengan filter aktif.'
       : 'Tidak ada asesor yang sedang menjalani skorsing atau usulan nonaktif.';
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 1.25rem; color: #64748b;">' + emptyMsg + '</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 1.25rem; color: #64748b;">' + emptyMsg + '</td></tr>';
     return;
   }
 
   tbody.innerHTML = flagged.map(function (entry, idx) {
     const a = entry.raw;
     const s = entry.sum;
+    const latestLog = (s.logs && s.logs.length > 0) ? s.logs[s.logs.length - 1] : null;
+    const lapId = latestLog ? (latestLog.idLaporan || '') : '';
     return '<tr style="border-bottom: 1px solid #fecaca; background: #fffafb;">' +
       '<td class="center">' + (idx + 1) + '</td>' +
       '<td><div style="font-weight: 700; color: #0f172a;">' + escapeHtml(a.nama || '-') + '</div><div style="font-size: 0.7rem; color: #2563eb; font-family: monospace;">' + escapeHtml(a.nia || '-') + '</div></td>' +
@@ -8356,6 +8388,12 @@ function renderEtikSkorsingList() {
       '<td style="font-family: monospace; font-weight: 700; color: #991b1b;">' + escapeHtml(s.latestSpNo || '-') + '</td>' +
       '<td style="font-weight: 600;">' + escapeHtml(s.latestSkorsing || '-') + '</td>' +
       '<td>' + escapeHtml(s.latestSanction || '-') + '</td>' +
+      '<td class="center">' +
+        '<button type="button" class="btn-etik-sp" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" data-id="' + escapeHtml(lapId) + '" onclick="handleCetakSpFromBtn(this)" title="Cetak Surat Peringatan / Pemberitahuan Sanksi">' +
+          '<svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>' +
+          '<span>Cetak SP</span>' +
+        '</button>' +
+      '</td>' +
     '</tr>';
   }).join('');
 }
@@ -8407,7 +8445,8 @@ function renderEtikLogsTable() {
       '<td><div style="font-family: monospace; font-weight: 700; color: #0f172a;">' + escapeHtml(l.noSuratSp) + '</div><div style="font-size: 0.7rem; color: #475569;">' + escapeHtml(l.jenisSanksi) + '</div>' + masaInfo + '</td>' +
       '<td class="center">' + buktiMarkup + '</td>' +
       '<td class="center">' +
-        '<div style="display: flex; justify-content: center; gap: 0.3rem;">' +
+        '<div class="etik-aksi-inline">' +
+          '<button type="button" class="btn-etik-sp" data-nia="' + escapeHtml(l.nia || '') + '" data-nama="' + escapeHtml(l.namaAsesor || '') + '" data-id="' + escapeHtml(l.idLaporan) + '" onclick="handleCetakSpFromBtn(this)" title="Cetak Surat Peringatan (SP)">Cetak SP</button>' +
           '<button type="button" class="btn-etik-edit" data-id="' + escapeHtml(l.idLaporan) + '" onclick="handleEtikEditLogBtn(this)" title="Edit Catatan Ini">Edit</button>' +
           '<button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 0.7rem; color: #dc2626; border-color: #fecaca;" data-id="' + escapeHtml(l.idLaporan) + '" onclick="handleDeleteEtikLog(this)" title="Hapus Catatan Ini">Hapus</button>' +
         '</div>' +
@@ -9589,6 +9628,19 @@ function exportEtikToExcel() {
   const wsAsesi = XLSX.utils.aoa_to_sheet(asesiRows);
   XLSX.utils.book_append_sheet(wb, wsAsesi, 'Pelanggaran Etik Asesi');
 
+  // Sheet 5: Catatan Temuan Non-Poin Asesor
+  const catRows = [['ID Catatan', 'Tanggal', 'NIA Asesor 1', 'Nama Asesor 1', 'Kab/Kota Asesor 1', 'NIA Asesor 2', 'Nama Asesor 2', 'Kab/Kota Asesor 2', 'NPSN Sekolah', 'Nama Sekolah', 'Kab/Kota Sekolah', 'Uraian Catatan Temuan', 'Link Bukti']];
+  (ETIK_STATE.catatanLogs || []).forEach(function (c) {
+    catRows.push([
+      c.idCatatan, c.tanggal, c.nia, c.namaAsesor, c.kabupaten,
+      c.niaAsesor2 || '-', c.namaAsesor2 || '-', c.kabAsesor2 || '-',
+      c.npsnSekolah || '-', c.namaSekolah || '-', c.kabSekolah || '-',
+      c.uraianCatatan, c.linkBukti || '-'
+    ]);
+  });
+  const wsCatatan = XLSX.utils.aoa_to_sheet(catRows);
+  XLSX.utils.book_append_sheet(wb, wsCatatan, 'Catatan Temuan (Non-Poin)');
+
   const dateTag = getTodayIsoEtik();
   XLSX.writeFile(wb, 'Laporan_Kode_Etik_Sanksi_BAN_PDM_NTT_' + dateTag + '.xlsx');
   showToast('Laporan Excel untuk BAN-PDM Pusat' + (flt.hasFilter ? ' (Terfilter)' : '') + ' berhasil diunduh.');
@@ -9660,5 +9712,526 @@ function printEtikReportPdf() {
 
   win.document.open();
   win.document.write(docHtml);
+  win.document.close();
+}
+
+/* ==========================================================================
+   MODAL & LOGIKA CATATAN TEMUAN NON-POIN ASESOR (v1.2.04)
+   ========================================================================== */
+function handleEtikCatatanBtnClick(btn) {
+  if (!btn) return;
+  openCatatanEtikModal(btn.getAttribute('data-nia') || '', btn.getAttribute('data-nama') || '');
+}
+
+function populateSelectAsesorGeneric(selectId, queryStr, preserveValue, emptyText) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const q = String(queryStr || '').toLowerCase().trim();
+  const list = getAllBaseAsesorsForEtik().slice().sort(function (a, b) {
+    return String(a.nama || '').localeCompare(String(b.nama || ''));
+  }).filter(function (a) {
+    if (!q) return true;
+    return String(a.nama || '').toLowerCase().includes(q) ||
+      String(a.nia || '').toLowerCase().includes(q) ||
+      String(a.kabupaten || '').toLowerCase().includes(q);
+  });
+
+  const lbl = q ? ('-- ' + list.length + ' Asesor ditemukan --') : emptyText;
+  let html = '<option value="">' + escapeHtml(lbl) + '</option>';
+  list.forEach(function (a) {
+    const valKey = (a.nia && a.nia !== '-' ? a.nia : '') + '||' + (a.nama || '') + '||' + (a.kabupaten || '-');
+    html += '<option value="' + escapeHtml(valKey) + '">' + escapeHtml(a.nama || '-') + ' (NIA: ' + escapeHtml(a.nia || '-') + ')</option>';
+  });
+  sel.innerHTML = html;
+
+  if (preserveValue) {
+    const targetParts = String(preserveValue).split('||');
+    let matchedIdx = -1;
+    for (let i = 0; i < sel.options.length; i++) {
+      const p = sel.options[i].value.split('||');
+      if ((targetParts[0] && p[0] === targetParts[0]) ||
+          (targetParts[1] && p[1] && p[1].toUpperCase() === targetParts[1].toUpperCase())) {
+        matchedIdx = i;
+        break;
+      }
+    }
+    if (matchedIdx === -1 && targetParts[1]) {
+      const extraOpt = document.createElement('option');
+      extraOpt.value = preserveValue;
+      extraOpt.textContent = targetParts[1] + ' (NIA: ' + (targetParts[0] || '-') + ')';
+      sel.appendChild(extraOpt);
+      matchedIdx = sel.options.length - 1;
+    }
+    if (matchedIdx > 0) sel.selectedIndex = matchedIdx;
+  } else if (q && list.length > 0 && sel.options.length > 1) {
+    sel.selectedIndex = 1;
+  }
+}
+
+function filterCatatanAsesorSelect(slotKey, queryStr) {
+  const selectId = slotKey === '2' ? 'catatanInputAsesor2' : 'catatanInputAsesor1';
+  const emptyLbl = slotKey === '2' ? '-- Tidak Ada / Opsional --' : '-- Pilih Asesor 1 --';
+  populateSelectAsesorGeneric(selectId, queryStr, '', emptyLbl);
+  if (slotKey === '2') onCatatanAsesor2Change();
+  else onCatatanAsesor1Change();
+}
+
+function onCatatanAsesor1Change() {
+  const sel = document.getElementById('catatanInputAsesor1');
+  const elKab1 = document.getElementById('catatanInputKab1');
+  if (elKab1) {
+    elKab1.value = (sel && sel.value) ? (sel.value.split('||')[2] || '-') : '';
+  }
+  if (sel && sel.value && !ETIK_STATE.editingIdCatatan) {
+    const parts = sel.value.split('||');
+    renderCatatanHistoryInModal(parts[0] || '', parts[1] || '');
+  }
+}
+
+function onCatatanAsesor2Change() {
+  const sel2 = document.getElementById('catatanInputAsesor2');
+  const elNia2 = document.getElementById('catatanInputNia2');
+  const elKab2 = document.getElementById('catatanInputKab2');
+  if (!sel2 || !sel2.value) {
+    if (elNia2) elNia2.value = '';
+    if (elKab2) elKab2.value = '';
+    return;
+  }
+  const parts = sel2.value.split('||');
+  if (elNia2) elNia2.value = parts[0] || '-';
+  if (elKab2) elKab2.value = parts[2] || '-';
+}
+
+function onCatatanSekolahInput(val) {
+  const norm = String(val || '').trim().toUpperCase();
+  if (!norm) return;
+  const items = (typeof APP_STATE !== 'undefined' && Array.isArray(APP_STATE.items)) ? APP_STATE.items : [];
+  const found = items.find(function (s) {
+    return String(s.namaSekolah || '').trim().toUpperCase() === norm;
+  });
+  if (found) {
+    const elNpsn = document.getElementById('catatanInputNpsn');
+    const elKabSek = document.getElementById('catatanInputKabSekolah');
+    if (elNpsn) elNpsn.value = found.npsn || '';
+    if (elKabSek) elKabSek.value = found.kabSekolah || '';
+  }
+}
+
+function handleCatatanFileSelect(input) {
+  const lbl = document.getElementById('catatanFilePreviewLabel');
+  ETIK_STATE.pendingCatatanFileBase64 = '';
+  ETIK_STATE.pendingCatatanFileName = '';
+  ETIK_STATE.pendingCatatanFileMime = '';
+  if (!input || !input.files || !input.files[0]) {
+    if (lbl) lbl.textContent = 'Belum ada file dipilih';
+    return;
+  }
+  const file = input.files[0];
+  if (file.size > 3 * 1024 * 1024) {
+    showToast('Ukuran file bukti maksimal 3 MB.', true);
+    input.value = '';
+    if (lbl) lbl.textContent = 'Melebihi batas 3 MB';
+    return;
+  }
+  if (lbl) lbl.textContent = 'Memproses: ' + file.name + '...';
+  const reader = new FileReader();
+  reader.onload = function (ev) {
+    ETIK_STATE.pendingCatatanFileBase64 = ev.target.result || '';
+    ETIK_STATE.pendingCatatanFileName = file.name;
+    ETIK_STATE.pendingCatatanFileMime = file.type || 'application/octet-stream';
+    if (lbl) lbl.textContent = 'Siap diunggah: ' + file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderCatatanHistoryInModal(nia, nama) {
+  const box = document.getElementById('catatanEtikHistoryBox');
+  if (!box) return;
+  const list = getCatatanForAsesor(nia, nama).slice().reverse();
+  if (list.length === 0) {
+    box.innerHTML = '<div style="padding: 0.7rem 0.9rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 0.76rem; color: #64748b; text-align: center;">Belum ada catatan temuan untuk <strong>' + escapeHtml(nama || 'asesor ini') + '</strong>. Isi formulir di bawah untuk menambahkan.</div>';
+    return;
+  }
+  box.innerHTML =
+    '<div style="font-size: 0.75rem; font-weight: 800; color: #312e81; margin-bottom: 0.45rem;">Riwayat Catatan Asesor (' + list.length + ' Catatan Non-Poin)</div>' +
+    '<div style="max-height: 195px; overflow-y: auto; border: 1px solid #c7d2fe; border-radius: 8px;">' +
+      '<table style="width: 100%; border-collapse: collapse; font-size: 0.74rem;">' +
+        '<thead style="background: #312e81; color: #ffffff; position: sticky; top: 0;">' +
+          '<tr>' +
+            '<th style="padding: 6px 8px; text-align: left;">ID &amp; Tanggal</th>' +
+            '<th style="padding: 6px 8px; text-align: left;">Sekolah &amp; Pasangan Tim</th>' +
+            '<th style="padding: 6px 8px; text-align: left;">Uraian Catatan</th>' +
+            '<th style="padding: 6px 8px; text-align: center;">Bukti</th>' +
+            '<th style="padding: 6px 8px; text-align: center;">Aksi</th>' +
+          '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+          list.map(function (c) {
+            const sekTxt = (c.namaSekolah && c.namaSekolah !== '-') ? ('<div><strong>' + escapeHtml(c.namaSekolah) + '</strong>' + (c.npsnSekolah && c.npsnSekolah !== '-' ? ' (' + escapeHtml(c.npsnSekolah) + ')' : '') + '</div>') : '<div>-</div>';
+            const timTxt = (c.namaAsesor2 && c.namaAsesor2 !== '-') ? ('<div style="color:#0f766e;">Asesor 2: ' + escapeHtml(c.namaAsesor2) + '</div>') : '';
+            const bLink = (c.linkBukti && c.linkBukti !== '-') ? '<a href="' + escapeHtml(c.linkBukti) + '" target="_blank" rel="noopener noreferrer" style="color:#2563eb; font-weight:700;">Buka</a>' : '-';
+            return '<tr style="border-bottom: 1px solid #e2e8f0; background: #ffffff;">' +
+              '<td style="padding: 6px 8px; vertical-align: top;"><div style="font-family:monospace; font-weight:700; color:#4338ca;">' + escapeHtml(c.idCatatan) + '</div><div style="color:#64748b;">' + escapeHtml(c.tanggal) + '</div></td>' +
+              '<td style="padding: 6px 8px; vertical-align: top;">' + sekTxt + timTxt + '</td>' +
+              '<td style="padding: 6px 8px; vertical-align: top;">' + escapeHtml(c.uraianCatatan) + '</td>' +
+              '<td style="padding: 6px 8px; text-align: center; vertical-align: top;">' + bLink + '</td>' +
+              '<td style="padding: 6px 8px; text-align: center; vertical-align: top;">' +
+                '<div class="etik-aksi-inline">' +
+                  '<button type="button" class="btn-etik-edit" data-id="' + escapeHtml(c.idCatatan) + '" onclick="openEditCatatanInModal(this.getAttribute(\'data-id\'))">Edit</button>' +
+                  '<button type="button" class="btn-secondary" style="padding: 3px 7px; font-size: 0.7rem; color:#dc2626; border-color:#fecaca;" data-id="' + escapeHtml(c.idCatatan) + '" onclick="deleteCatatanEtik(this.getAttribute(\'data-id\'))">Hapus</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('') +
+        '</tbody>' +
+      '</table>' +
+    '</div>';
+}
+
+function resetCatatanFormFieldsOnly() {
+  ETIK_STATE.editingIdCatatan = '';
+  ETIK_STATE.pendingCatatanFileBase64 = '';
+  ETIK_STATE.pendingCatatanFileName = '';
+  ETIK_STATE.pendingCatatanFileMime = '';
+
+  const elLbl = document.getElementById('catatanFormHeaderLabel');
+  const btn = document.getElementById('btnSubmitCatatanEtik');
+  const btnCancel = document.getElementById('btnCancelEditCatatan');
+  if (elLbl) elLbl.textContent = '1. Tambah Catatan Asesor 1 & Tanggal';
+  if (btn) btn.innerHTML = '<span>Simpan Catatan (Non-Poin)</span>';
+  if (btnCancel) btnCancel.style.display = 'none';
+
+  ['catatanSearchAsesor2', 'catatanInputSekolah', 'catatanInputNpsn', 'catatanInputKabSekolah', 'catatanInputUraian', 'catatanInputLinkBukti'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const fInp = document.getElementById('catatanInputFileBukti');
+  if (fInp) fInp.value = '';
+  const fLbl = document.getElementById('catatanFilePreviewLabel');
+  if (fLbl) fLbl.textContent = 'Belum ada file dipilih';
+  const tglEl = document.getElementById('catatanInputTanggal');
+  if (tglEl) tglEl.value = getTodayIsoEtik();
+  populateSelectAsesorGeneric('catatanInputAsesor2', '', '', '-- Tidak Ada / Opsional --');
+  onCatatanAsesor2Change();
+}
+
+function openCatatanEtikModal(preselectNia, preselectNama) {
+  const modal = document.getElementById('modalCatatanEtik');
+  if (!modal) return;
+
+  prepareEtikSekolahDatalist();
+  resetCatatanFormFieldsOnly();
+
+  const elSearch1 = document.getElementById('catatanSearchAsesor1');
+  if (elSearch1) elSearch1.value = '';
+  const preserve1 = (preselectNia || preselectNama) ? ((preselectNia && preselectNia !== '-' ? preselectNia : '') + '||' + (preselectNama || '') + '||-') : '';
+  populateSelectAsesorGeneric('catatanInputAsesor1', '', preserve1, '-- Pilih Asesor 1 --');
+  onCatatanAsesor1Change();
+
+  const titleEl = document.getElementById('catatanEtikModalTitle');
+  if (titleEl) titleEl.textContent = preselectNama ? ('Catatan Temuan: ' + preselectNama) : 'Catatan Temuan Pembinaan Asesor';
+
+  renderCatatanHistoryInModal(preselectNia, preselectNama);
+  modal.classList.add('active');
+}
+
+function closeCatatanEtikModal() {
+  ETIK_STATE.editingIdCatatan = '';
+  const modal = document.getElementById('modalCatatanEtik');
+  if (modal) modal.classList.remove('active');
+}
+
+function openEditCatatanInModal(idCatatan) {
+  const rec = (ETIK_STATE.catatanLogs || []).find(function (c) { return String(c.idCatatan || '') === String(idCatatan || ''); });
+  if (!rec) return;
+
+  ETIK_STATE.editingIdCatatan = rec.idCatatan;
+  const elLbl = document.getElementById('catatanFormHeaderLabel');
+  const btn = document.getElementById('btnSubmitCatatanEtik');
+  const btnCancel = document.getElementById('btnCancelEditCatatan');
+  if (elLbl) elLbl.textContent = '1. Edit Catatan (' + rec.idCatatan + ')';
+  if (btn) btn.innerHTML = '<span>Simpan Perubahan Catatan</span>';
+  if (btnCancel) btnCancel.style.display = 'inline-flex';
+
+  const key1 = (rec.nia && rec.nia !== '-' ? rec.nia : '') + '||' + (rec.namaAsesor || '') + '||' + (rec.kabupaten || '-');
+  populateSelectAsesorGeneric('catatanInputAsesor1', '', key1, '-- Pilih Asesor 1 --');
+  const elKab1 = document.getElementById('catatanInputKab1');
+  if (elKab1) elKab1.value = rec.kabupaten || '-';
+
+  const key2 = (rec.namaAsesor2 && rec.namaAsesor2 !== '-') ? ((rec.niaAsesor2 && rec.niaAsesor2 !== '-' ? rec.niaAsesor2 : '') + '||' + rec.namaAsesor2 + '||' + (rec.kabAsesor2 || '-')) : '';
+  populateSelectAsesorGeneric('catatanInputAsesor2', '', key2, '-- Tidak Ada / Opsional --');
+  onCatatanAsesor2Change();
+
+  const elTgl = document.getElementById('catatanInputTanggal');
+  const elSek = document.getElementById('catatanInputSekolah');
+  const elNpsn = document.getElementById('catatanInputNpsn');
+  const elKabSek = document.getElementById('catatanInputKabSekolah');
+  const elUraian = document.getElementById('catatanInputUraian');
+  const elLink = document.getElementById('catatanInputLinkBukti');
+  const fLbl = document.getElementById('catatanFilePreviewLabel');
+
+  if (elTgl) elTgl.value = (rec.tanggal && /^\d{4}-\d{2}-\d{2}/.test(rec.tanggal)) ? String(rec.tanggal).slice(0, 10) : getTodayIsoEtik();
+  if (elSek) elSek.value = (rec.namaSekolah && rec.namaSekolah !== '-') ? rec.namaSekolah : '';
+  if (elNpsn) elNpsn.value = (rec.npsnSekolah && rec.npsnSekolah !== '-') ? rec.npsnSekolah : '';
+  if (elKabSek) elKabSek.value = (rec.kabSekolah && rec.kabSekolah !== '-') ? rec.kabSekolah : '';
+  if (elUraian) elUraian.value = rec.uraianCatatan || '';
+  if (elLink) elLink.value = (rec.linkBukti && rec.linkBukti !== '-') ? rec.linkBukti : '';
+  if (fLbl) fLbl.textContent = (rec.linkBukti && rec.linkBukti !== '-') ? 'Bukti saat ini tersimpan' : 'Belum ada file dipilih';
+}
+
+function cancelEditCatatanMode() {
+  resetCatatanFormFieldsOnly();
+}
+
+function submitCatatanEtik(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const sel1 = document.getElementById('catatanInputAsesor1');
+  const sel2 = document.getElementById('catatanInputAsesor2');
+  const tgl = document.getElementById('catatanInputTanggal');
+  const sek = document.getElementById('catatanInputSekolah');
+  const npsn = document.getElementById('catatanInputNpsn');
+  const kabSek = document.getElementById('catatanInputKabSekolah');
+  const uraian = document.getElementById('catatanInputUraian');
+  const linkInp = document.getElementById('catatanInputLinkBukti');
+  const btn = document.getElementById('btnSubmitCatatanEtik');
+
+  if (!sel1 || !sel1.value || !uraian || !uraian.value.trim()) {
+    showToast('Asesor 1 dan uraian catatan wajib diisi.', true);
+    return;
+  }
+
+  const p1 = sel1.value.split('||');
+  const p2 = (sel2 && sel2.value) ? sel2.value.split('||') : ['', '', ''];
+  const isEdit = Boolean(ETIK_STATE.editingIdCatatan);
+
+  const payload = {
+    idCatatan: ETIK_STATE.editingIdCatatan || '',
+    tanggal: (tgl && tgl.value) ? tgl.value : getTodayIsoEtik(),
+    nia: p1[0] || '-',
+    namaAsesor: p1[1] || '-',
+    kabupaten: p1[2] || '-',
+    niaAsesor2: p2[0] || '-',
+    namaAsesor2: p2[1] || '-',
+    kabAsesor2: p2[2] || '-',
+    npsnSekolah: (npsn && npsn.value.trim()) || '-',
+    namaSekolah: (sek && sek.value.trim()) || '-',
+    kabSekolah: (kabSek && kabSek.value.trim()) || '-',
+    uraianCatatan: uraian.value.trim(),
+    linkBukti: (linkInp && linkInp.value.trim()) || '',
+    buktiBase64: ETIK_STATE.pendingCatatanFileBase64 || '',
+    buktiFilename: ETIK_STATE.pendingCatatanFileName || '',
+    buktiMimeType: ETIK_STATE.pendingCatatanFileMime || ''
+  };
+
+  if (btn) btn.disabled = true;
+  startTopProgress();
+  const activeToken = (APP_STATE && APP_STATE.sessionToken) || sessionStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || localStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || '';
+
+  if (APP_STATE.isGoogleAppsScript) {
+    const rpcCall = isEdit ? 'updateCatatanEtik' : 'simpanCatatanEtik';
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btn) btn.disabled = false;
+        completeTopProgress();
+        if (res && res.success && res.record) {
+          if (isEdit) {
+            const idx = ETIK_STATE.catatanLogs.findIndex(function (c) { return c.idCatatan === res.record.idCatatan; });
+            if (idx !== -1) ETIK_STATE.catatanLogs[idx] = res.record;
+            else ETIK_STATE.catatanLogs.push(res.record);
+          } else {
+            ETIK_STATE.catatanLogs.push(res.record);
+          }
+          saveEtikToCache();
+          resetCatatanFormFieldsOnly();
+          renderCatatanHistoryInModal(payload.nia, payload.namaAsesor);
+          renderEtikMonitoringTable();
+          showToast(res.message || 'Catatan temuan tersimpan.');
+        } else {
+          showToast((res && res.message) ? res.message : 'Gagal menyimpan catatan.', true);
+        }
+      })
+      .withFailureHandler(function (err) {
+        if (btn) btn.disabled = false;
+        completeTopProgress();
+        showToast('Error: ' + err.toString(), true);
+      })[rpcCall](payload, activeToken);
+  } else {
+    if (btn) btn.disabled = false;
+    completeTopProgress();
+    const nowStr = String(payload.tanggal || getTodayIsoEtik()).slice(0, 7).replace('-', '');
+    if (isEdit) {
+      const idx = ETIK_STATE.catatanLogs.findIndex(function (c) { return c.idCatatan === payload.idCatatan; });
+      if (idx !== -1) {
+        const old = ETIK_STATE.catatanLogs[idx];
+        ETIK_STATE.catatanLogs[idx] = Object.assign({}, old, payload, {
+          linkBukti: payload.linkBukti || old.linkBukti || '-'
+        });
+      }
+    } else {
+      ETIK_STATE.catatanLogs.push({
+        idCatatan: 'CTN-' + nowStr + '-' + String(ETIK_STATE.catatanLogs.length + 1).padStart(3, '0'),
+        tanggal: payload.tanggal,
+        nia: payload.nia,
+        namaAsesor: payload.namaAsesor,
+        kabupaten: payload.kabupaten,
+        niaAsesor2: payload.niaAsesor2,
+        namaAsesor2: payload.namaAsesor2,
+        kabAsesor2: payload.kabAsesor2,
+        npsnSekolah: payload.npsnSekolah,
+        namaSekolah: payload.namaSekolah,
+        kabSekolah: payload.kabSekolah,
+        uraianCatatan: payload.uraianCatatan,
+        linkBukti: payload.linkBukti || '-',
+        dicatatOleh: 'Admin',
+        waktuCatat: new Date().toLocaleString('id-ID')
+      });
+    }
+    saveEtikToCache();
+    resetCatatanFormFieldsOnly();
+    renderCatatanHistoryInModal(payload.nia, payload.namaAsesor);
+    renderEtikMonitoringTable();
+    showToast('Catatan temuan tersimpan (Mode Lokal, tidak mengurangi poin).');
+  }
+}
+
+function deleteCatatanEtik(idCatatan) {
+  if (!idCatatan) return;
+  const activeToken = (APP_STATE && APP_STATE.sessionToken) || sessionStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || localStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || '';
+  const sel1 = document.getElementById('catatanInputAsesor1');
+  const p1 = (sel1 && sel1.value) ? sel1.value.split('||') : ['', ''];
+
+  if (APP_STATE.isGoogleAppsScript) {
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (res && res.success) {
+          ETIK_STATE.catatanLogs = ETIK_STATE.catatanLogs.filter(function (c) { return c.idCatatan !== idCatatan; });
+          saveEtikToCache();
+          renderCatatanHistoryInModal(p1[0] || '', p1[1] || '');
+          renderEtikMonitoringTable();
+          showToast(res.message || 'Catatan dihapus.');
+        } else {
+          showToast((res && res.message) ? res.message : 'Gagal menghapus catatan.', true);
+        }
+      })
+      .withFailureHandler(function (err) {
+        showToast('Error: ' + err.toString(), true);
+      })
+      .hapusCatatanEtik(idCatatan, activeToken);
+  } else {
+    ETIK_STATE.catatanLogs = ETIK_STATE.catatanLogs.filter(function (c) { return c.idCatatan !== idCatatan; });
+    saveEtikToCache();
+    renderCatatanHistoryInModal(p1[0] || '', p1[1] || '');
+    renderEtikMonitoringTable();
+    showToast('Catatan ' + idCatatan + ' dihapus (Mode Lokal).');
+  }
+}
+
+/* ==========================================================================
+   CETAK SURAT PERINGATAN (SP) - TEMPLATE DEFAULT RESMI BAN-PDM NTT (v1.2.04)
+   ========================================================================== */
+function handleCetakSpFromBtn(btn) {
+  if (!btn) return;
+  printEtikSpSurat(
+    btn.getAttribute('data-nia') || '',
+    btn.getAttribute('data-nama') || '',
+    btn.getAttribute('data-id') || ''
+  );
+}
+
+function printEtikSpSurat(nia, nama, specificIdLaporan) {
+  const allForAsesor = getLogsForAsesor(nia, nama);
+  let targetLog = null;
+  if (specificIdLaporan) {
+    targetLog = (ETIK_STATE.logs || []).find(function (l) { return String(l.idLaporan || '') === String(specificIdLaporan); }) || null;
+  }
+  if (!targetLog && allForAsesor.length > 0) {
+    targetLog = allForAsesor[allForAsesor.length - 1];
+  }
+  if (!targetLog) {
+    showToast('Data pelanggaran untuk pencetakan SP tidak ditemukan.', true);
+    return;
+  }
+
+  const evalMode = getEtikMonitorEvalMode();
+  const sum = getAsesorEthicsSummary(targetLog.nia || nia, targetLog.namaAsesor || nama, evalMode);
+  const katBase = normalizeEtikCatBase(targetLog.kategori);
+  const judulSurat = katBase === 'BERAT'
+    ? 'SURAT PEMBERITAHUAN PELANGGARAN BERAT &amp; USULAN NONAKTIF'
+    : (katBase === 'SEDANG' ? 'SURAT PERINGATAN (SP) &amp; PENETAPAN MASA SKORSING' : 'SURAT PERINGATAN (SP) KODE ETIK ASESOR');
+
+  const tglSurat = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+  const kabKota = targetLog.kabupaten || '-';
+  const sekLine = (targetLog.namaSekolah && targetLog.namaSekolah !== '-')
+    ? (escapeHtml(targetLog.namaSekolah) + (targetLog.npsnSekolah && targetLog.npsnSekolah !== '-' ? ' (NPSN: ' + escapeHtml(targetLog.npsnSekolah) + ')' : '') + (targetLog.kabSekolah && targetLog.kabSekolah !== '-' ? ' — ' + escapeHtml(targetLog.kabSekolah) : ''))
+    : '-';
+  const timLine = (targetLog.namaAsesor2 && targetLog.namaAsesor2 !== '-')
+    ? (escapeHtml(targetLog.namaAsesor2) + (targetLog.niaAsesor2 && targetLog.niaAsesor2 !== '-' ? ' (NIA: ' + escapeHtml(targetLog.niaAsesor2) + ')' : ''))
+    : '-';
+
+  const win = window.open('', '_blank', 'width=880,height=920');
+  if (!win) {
+    showToast('Izinkan popup browser untuk mencetak Surat Peringatan (SP).', true);
+    return;
+  }
+
+  const spHtml = '<!DOCTYPE html><html><head><title>' + escapeHtml(targetLog.noSuratSp || 'Surat_Peringatan') + ' - ' + escapeHtml(targetLog.namaAsesor) + '</title>' +
+    '<style>' +
+      'body { font-family: "Times New Roman", Times, serif; color: #0f172a; margin: 24px 36px; font-size: 12pt; line-height: 1.5; }' +
+      '.kop { border-bottom: 3px double #0f172a; padding-bottom: 10px; margin-bottom: 18px; text-align: center; }' +
+      '.kop h4 { margin: 0; font-size: 11pt; letter-spacing: 0.3px; font-weight: bold; }' +
+      '.kop h2 { margin: 3px 0; font-size: 14pt; font-weight: bold; }' +
+      '.kop div { font-size: 9.5pt; color: #334155; }' +
+      '.judul { text-align: center; margin: 16px 0 18px; }' +
+      '.judul h3 { margin: 0; font-size: 12.5pt; text-decoration: underline; font-weight: bold; }' +
+      '.judul .nomor { margin-top: 4px; font-size: 11pt; font-weight: bold; }' +
+      'table.meta { width: 100%; border-collapse: collapse; margin: 10px 0 14px; }' +
+      'table.meta td { padding: 3px 6px; vertical-align: top; }' +
+      'table.detail { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 10.8pt; }' +
+      'table.detail th, table.detail td { border: 1px solid #334155; padding: 7px 9px; text-align: left; vertical-align: top; }' +
+      'table.detail th { background: #f1f5f9; width: 32%; font-weight: bold; }' +
+      '.ttd-wrap { margin-top: 34px; display: flex; justify-content: flex-end; }' +
+      '.ttd-box { width: 290px; text-align: left; }' +
+      '.ttd-space { height: 78px; }' +
+      '@media print { @page { size: A4 portrait; margin: 18mm 20mm; } }' +
+    '</style></head><body>' +
+    '<div class="kop">' +
+      '<h4>BADAN AKREDITASI NASIONAL PENDIDIKAN ANAK USIA DINI, PENDIDIKAN DASAR, DAN PENDIDIKAN MENENGAH</h4>' +
+      '<h2>PROVINSI NUSA TENGGARA TIMUR</h2>' +
+      '<div>Sekretariat BAN-PDM Provinsi NTT &bull; Sistem Monitoring Kode Etik &amp; Evaluasi Visitasi Asesor</div>' +
+    '</div>' +
+    '<div class="judul">' +
+      '<h3>' + judulSurat + '</h3>' +
+      '<div class="nomor">Nomor: ' + escapeHtml(targetLog.noSuratSp || '-') + '</div>' +
+    '</div>' +
+    '<p>Berdasarkan hasil pemantauan, laporan lapangan, serta kajian kepatuhan terhadap <strong>Kode Etik dan Kode Perilaku Asesor BAN-PDM Tahun 2025</strong>, dengan ini Badan Akreditasi Nasional Pendidikan Anak Usia Dini, Pendidikan Dasar, dan Pendidikan Menengah (BAN-PDM) Provinsi Nusa Tenggara Timur menyampaikan teguran/sanksi tertulis kepada:</p>' +
+    '<table class="meta">' +
+      '<tr><td style="width:170px;">Nama Lengkap</td><td style="width:14px;">:</td><td><strong>' + escapeHtml(targetLog.namaAsesor || nama) + '</strong></td></tr>' +
+      '<tr><td>NIA Asesor</td><td>:</td><td>' + escapeHtml(targetLog.nia || nia || '-') + '</td></tr>' +
+      '<tr><td>Asal Kab / Kota</td><td>:</td><td>' + escapeHtml(kabKota) + '</td></tr>' +
+      '<tr><td>Sisa Saldo Poin Etik</td><td>:</td><td><strong>' + sum.sisaPoin + ' / 90 Poin</strong> (' + escapeHtml(sum.statusLabel) + ')</td></tr>' +
+    '</table>' +
+    '<p>Dengan rincian pelanggaran dan ketentuan sanksi sebagai berikut:</p>' +
+    '<table class="detail">' +
+      '<tr><th>ID &amp; Tanggal Kejadian</th><td>' + escapeHtml(targetLog.idLaporan || '-') + ' &mdash; ' + escapeHtml(targetLog.tanggal || '-') + '</td></tr>' +
+      '<tr><th>Kategori Pelanggaran</th><td><strong>' + escapeHtml(targetLog.kategori || '-') + '</strong> (Potongan -' + Math.abs(targetLog.poinKurang || 0) + ' Poin)</td></tr>' +
+      '<tr><th>Butir Kode Etik Dilanggar</th><td><strong>[' + escapeHtml(targetLog.kodeButir || '-') + ']</strong> ' + escapeHtml(targetLog.uraianButir || '-') + '</td></tr>' +
+      '<tr><th>Sekolah Lokasi Visitasi</th><td>' + sekLine + '</td></tr>' +
+      '<tr><th>Pasangan Tim (Asesor 2)</th><td>' + timLine + '</td></tr>' +
+      '<tr><th>Uraian Temuan Lapangan</th><td>' + escapeHtml(targetLog.temuanLapangan || '-') + '</td></tr>' +
+      '<tr><th>Sanksi yang Diberlakukan</th><td><strong>' + escapeHtml(targetLog.jenisSanksi || '-') + '</strong></td></tr>' +
+      '<tr><th>Masa Berlaku Sanksi</th><td><strong>' + escapeHtml(targetLog.masaSkorsing || '-') + '</strong></td></tr>' +
+    '</table>' +
+    '<p>Demikian Surat Peringatan / Pemberitahuan Sanksi ini diterbitkan untuk menjadi perhatian dan dilaksanakan sebagaimana mestinya sesuai Pedoman Kode Etik Asesor BAN-PDM yang berlaku. Apabila di kemudian hari terjadi pengulangan pelanggaran, maka akan dikenakan eskalasi sanksi yang lebih berat sesuai ketentuan peraturan organisasi.</p>' +
+    '<div class="ttd-wrap"><div class="ttd-box">' +
+      'Kupang, ' + tglSurat + '<br>' +
+      'Ketua BAN-PDM Provinsi Nusa Tenggara Timur,' +
+      '<div class="ttd-space"></div>' +
+      '<strong><u>_______________________________</u></strong>' +
+    '</div></div>' +
+    '<scr' + 'ipt>window.onload = function() { window.print(); };</scr' + 'ipt>' +
+    '</body></html>';
+
+  win.document.open();
+  win.document.write(spHtml);
   win.document.close();
 }
