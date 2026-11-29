@@ -9659,6 +9659,47 @@ function buildCatatanPdfTableHtml(catLogs) {
   return '<table><thead><tr><th>No</th><th>ID &amp; Tanggal</th><th>Asesor 1 &amp; Pasangan Tim</th><th>Sekolah Visitasi</th><th>Uraian Catatan Temuan</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
 
+function getOfficialEtikKopCss() {
+  return '.kop-surat-resmi { display: flex; align-items: center; border-bottom: 2.5px solid #000000; padding-bottom: 10px; margin-bottom: 14px; gap: 20px; text-align: left; }' +
+    '.kop-logo-box { width: 135px; height: 95px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }' +
+    '.kop-logo-box img { width: 100%; height: 100%; object-fit: contain; display: block; }' +
+    '.kop-text-box { flex: 1; text-align: left; font-family: Arial, Helvetica, sans-serif; }' +
+    '.kop-t1 { font-size: 15pt; font-weight: 800; color: #1d4ed8; text-transform: uppercase; line-height: 1.15; letter-spacing: 0.2px; }' +
+    '.kop-t2 { font-size: 8.5pt; font-weight: 700; color: #2563eb; text-transform: uppercase; line-height: 1.25; margin: 2px 0; letter-spacing: 0.3px; }' +
+    '.kop-t3 { font-size: 16pt; font-weight: 800; color: #1d4ed8; text-transform: uppercase; line-height: 1.15; letter-spacing: 0.2px; }' +
+    '.kop-a1, .kop-a2 { font-size: 9pt; color: #334155; line-height: 1.35; font-weight: normal; }' +
+    '.kop-a1 { margin-top: 3px; }' +
+    '.kop-doc-title { text-align: center; margin: 10px 0 16px; }' +
+    '.kop-doc-title h3 { font-size: 12pt; font-weight: bold; margin: 0; text-transform: uppercase; color: #0f172a; }' +
+    '@media print {' +
+      '.kop-surat-resmi { display: flex !important; align-items: center !important; border-bottom: 2.5px solid #000000 !important; padding-bottom: 10px !important; margin-bottom: 14px !important; gap: 20px !important; }' +
+      '.kop-t1, .kop-t3 { color: #1d4ed8 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+      '.kop-t2 { color: #2563eb !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+      '.kop-a1, .kop-a2 { color: #334155 !important; }' +
+    '}';
+}
+
+function getBanPdmLogoSrc() {
+  const img = document.querySelector('.kop-logo img') || document.querySelector('.ban-pdm-logo-img');
+  if (img && img.src) return img.src;
+  return 'ban_pdm_logo.png';
+}
+
+function getOfficialEtikKopHtml(docSubTitleHtml) {
+  const logoSrc = getBanPdmLogoSrc();
+  return '<div class="kop-surat-resmi">' +
+    '<div class="kop-logo-box"><img src="' + logoSrc + '" alt="Logo BAN-PDM"></div>' +
+    '<div class="kop-text-box">' +
+      '<div class="kop-t1">BADAN AKREDITASI NASIONAL</div>' +
+      '<div class="kop-t2">PENDIDIKAN ANAK USIA DINI, PENDIDIKAN DASAR, DAN PENDIDIKAN MENENGAH</div>' +
+      '<div class="kop-t3">PROVINSI NUSA TENGGARA TIMUR</div>' +
+      '<div class="kop-a1">Kompleks BPMP NTT, Jalan Jenderal Soeharto No. 57A, Naikoten Satu, Kota Kupang, Nusa Tenggara Timur 85118</div>' +
+      '<div class="kop-a2">Email: ntt@ban-pdm.id</div>' +
+    '</div>' +
+  '</div>' +
+  (docSubTitleHtml ? '<div class="kop-doc-title">' + docSubTitleHtml + '</div>' : '');
+}
+
 function printEtikReportPdf() {
   const flt = getEtikLogFilterValues();
   const evalMode = flt.fTahun ? flt.fTahun : getEtikMonitorEvalMode();
@@ -9726,7 +9767,7 @@ function printEtikReportPdf() {
     '<style>' +
     'body { font-family: Arial, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }' +
     'h2, h3 { margin: 0 0 4px 0; }' +
-    '.kop { border-bottom: 3px double #0f172a; padding-bottom: 10px; margin-bottom: 14px; text-align: center; }' +
+    getOfficialEtikKopCss() +
     'table { width: 100%; border-collapse: collapse; margin-top: 10px; }' +
     'th, td { border: 1px solid #334155; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 11px; }' +
     'th { background: #1e293b; color: #ffffff; text-align: center; }' +
@@ -9735,11 +9776,7 @@ function printEtikReportPdf() {
     '.sig-space { height: 75px; }' +
     '@media print { @page { size: A4 landscape; margin: 14mm; } }' +
     '</style></head><body>' +
-    '<div class="kop">' +
-      '<h3>BADAN AKREDITASI NASIONAL PENDIDIKAN ANAK USIA DINI, PENDIDIKAN DASAR, DAN PENDIDIKAN MENENGAH</h3>' +
-      '<h2>PROVINSI NUSA TENGGARA TIMUR</h2>' +
-      '<div>' + subTitle + '</div>' +
-    '</div>' +
+    getOfficialEtikKopHtml('<h3>' + escapeHtml(subTitle) + '</h3>') +
     summaryMeta +
     bodyContentHtml +
     '<div class="sig"><div class="sig-box">Kupang, ' + new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) + '<br>Ketua BAN-PDM Provinsi NTT,<div class="sig-space"></div><strong>_____________________________</strong></div></div>' +
@@ -10269,10 +10306,7 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
   const spHtml = '<!DOCTYPE html><html><head><title>' + escapeHtml(targetLog.noSuratSp || 'Surat_Peringatan') + ' - ' + escapeHtml(targetLog.namaAsesor) + '</title>' +
     '<style>' +
       'body { font-family: "Times New Roman", Times, serif; color: #0f172a; margin: 24px 36px; font-size: 12pt; line-height: 1.5; }' +
-      '.kop { border-bottom: 3px double #0f172a; padding-bottom: 10px; margin-bottom: 18px; text-align: center; }' +
-      '.kop h4 { margin: 0; font-size: 11pt; letter-spacing: 0.3px; font-weight: bold; }' +
-      '.kop h2 { margin: 3px 0; font-size: 14pt; font-weight: bold; }' +
-      '.kop div { font-size: 9.5pt; color: #334155; }' +
+      getOfficialEtikKopCss() +
       '.judul { text-align: center; margin: 16px 0 18px; }' +
       '.judul h3 { margin: 0; font-size: 12.5pt; text-decoration: underline; font-weight: bold; }' +
       '.judul .nomor { margin-top: 4px; font-size: 11pt; font-weight: bold; }' +
@@ -10286,11 +10320,7 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
       '.ttd-space { height: 78px; }' +
       '@media print { @page { size: A4 portrait; margin: 18mm 20mm; } }' +
     '</style></head><body>' +
-    '<div class="kop">' +
-      '<h4>BADAN AKREDITASI NASIONAL PENDIDIKAN ANAK USIA DINI, PENDIDIKAN DASAR, DAN PENDIDIKAN MENENGAH</h4>' +
-      '<h2>PROVINSI NUSA TENGGARA TIMUR</h2>' +
-      '<div>Sekretariat BAN-PDM Provinsi NTT &bull; Sistem Monitoring Kode Etik &amp; Evaluasi Visitasi Asesor</div>' +
-    '</div>' +
+    getOfficialEtikKopHtml('') +
     '<div class="judul">' +
       '<h3>' + judulSurat + '</h3>' +
       '<div class="nomor">Nomor: ' + escapeHtml(targetLog.noSuratSp || '-') + '</div>' +

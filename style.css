@@ -2451,15 +2451,15 @@
     .kop-surat {
       display: flex;
       align-items: center;
-      border-bottom: 2.5px solid #0f172a;
+      border-bottom: 2.5px solid #000000;
       padding-bottom: 0.75rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1rem;
       gap: 1.5rem;
     }
 
     .kop-logo {
-      width: 145px;
-      height: 105px;
+      width: 140px;
+      height: 100px;
       border-radius: var(--radius-sm);
       background: transparent;
       display: flex;
@@ -2479,7 +2479,53 @@
 
     .kop-text {
       flex: 1;
+      text-align: left;
+    }
+
+    .kop-title-1 {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #1d4ed8;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .kop-title-2 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #2563eb;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      line-height: 1.25;
+      margin: 2px 0;
+    }
+
+    .kop-title-3 {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #1d4ed8;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .kop-address-1,
+    .kop-address-2 {
+      font-size: 0.76rem;
+      color: #334155;
+      line-height: 1.35;
+    }
+
+    .kop-address-1 {
+      margin-top: 3px;
+    }
+
+    .print-report-header-title {
       text-align: center;
+      margin: 0.85rem 0 1.15rem;
     }
 
     .kop-lembaga {
@@ -2492,16 +2538,20 @@
       line-height: 1.2;
     }
 
+    .print-report-header-title h3,
     .kop-sublembaga {
-      font-size: 0.925rem;
-      font-weight: 600;
-      color: #334155;
-      margin-top: 2px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0f172a;
+      text-transform: uppercase;
+      margin: 0;
     }
 
+    .print-report-header-title div,
     .kop-alamat {
-      font-size: 0.775rem;
-      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #475569;
       margin-top: 3px;
     }
 
@@ -2872,26 +2922,72 @@
       body .kop-surat {
         display: flex !important;
         align-items: center !important;
-        border-bottom: 2.5px solid #0f172a !important;
+        border-bottom: 2.5px solid #000000 !important;
         padding-bottom: 0.75rem !important;
-        margin-bottom: 1.25rem !important;
-        gap: 1.5rem !important;
+        margin-bottom: 0.85rem !important;
+        gap: 1.25rem !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
 
       .kop-logo,
       body .kop-logo {
-        width: 145px !important;
-        height: 105px !important;
-        max-width: 145px !important;
-        max-height: 105px !important;
+        width: 135px !important;
+        height: 95px !important;
+        max-width: 135px !important;
+        max-height: 95px !important;
         background: transparent !important;
         padding: 0 !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
         flex-shrink: 0 !important;
+      }
+
+      .kop-text,
+      body .kop-text {
+        text-align: left !important;
+      }
+
+      .kop-title-1,
+      body .kop-title-1 {
+        color: #1d4ed8 !important;
+        font-size: 1.2rem !important;
+        font-weight: 800 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .kop-title-2,
+      body .kop-title-2 {
+        color: #2563eb !important;
+        font-size: 0.7rem !important;
+        font-weight: 700 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .kop-title-3,
+      body .kop-title-3 {
+        color: #1d4ed8 !important;
+        font-size: 1.3rem !important;
+        font-weight: 800 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .kop-address-1,
+      .kop-address-2,
+      body .kop-address-1,
+      body .kop-address-2 {
+        color: #334155 !important;
+        font-size: 0.75rem !important;
+      }
+
+      .print-report-header-title,
+      body .print-report-header-title {
+        text-align: center !important;
+        margin: 0.75rem 0 1rem !important;
       }
 
       .kop-logo img,
