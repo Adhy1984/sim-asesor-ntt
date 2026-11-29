@@ -5465,32 +5465,45 @@ function openEditAsesorModal(niaKey, rowNum, namaKey) {
     if (el) el.value = val;
   };
 
+  const cleanField = function (v) { return (v && String(v).trim() !== '-') ? String(v).trim() : ''; };
+  const normalizeJkSelect = function (v) {
+    const raw = cleanField(v).toLowerCase();
+    if (!raw) return '';
+    if (raw === 'l' || raw.indexOf('laki') !== -1 || raw === 'pria') return 'Laki-laki';
+    if (raw === 'p' || raw.indexOf('perempuan') !== -1 || raw === 'wanita') return 'Perempuan';
+    return cleanField(v);
+  };
+
   setVal('editAsesorRowNumber', found.rowNumber || '');
-  setVal('editAsesorNia', found.nia && found.nia !== '-' ? found.nia : '');
-  setVal('editAsesorNama', found.nama && found.nama !== '-' ? found.nama : '');
-  const currentIsAktif = evaluateDbAsesorAktif(found);
-  setVal('editAsesorStatus', currentIsAktif ? 'Aktif' : 'Tidak Aktif');
-  setVal('editAsesorKab', found.kabupaten && found.kabupaten !== '-' ? found.kabupaten : '');
-  setVal('editAsesorSedia', found.sediaBertugas || 'Bersedia');
-  let initEditHp = found.noHp && found.noHp !== '-' ? String(found.noHp).trim() : '';
-  initEditHp = initEditHp.replace(/['"`’“”«»]/g, '').trim();
+  setVal('editAsesorNia', cleanField(found.nia));
+  setVal('editAsesorNama', cleanField(found.nama));
+  setVal('editAsesorNip', cleanField(found.nip));
+  setVal('editAsesorKtp', cleanField(found.noKtp));
+  setVal('editAsesorTempatLahir', cleanField(found.tempatLahir));
+  setVal('editAsesorTanggalLahir', cleanField(found.tanggalLahir));
+  setVal('editAsesorJk', normalizeJkSelect(found.jenisKelamin));
+
+  setVal('editAsesorKab', cleanField(found.kabupaten));
+  setVal('editAsesorInstansi', cleanField(found.unitKerja || found.instansi));
+  setVal('editAsesorJabatan', cleanField(found.jabatan || found.peran));
+  setVal('editAsesorPangkat', cleanField(found.pangkat));
+  setVal('editAsesorPendidikan', cleanField(found.pendidikan));
+  setVal('editAsesorJenjang', cleanField(found.jenjang));
+
+  let initEditHp = cleanField(found.noHp).replace(/['"`’“”«»]/g, '').trim();
   const cleanInitDigits = initEditHp.replace(/\D/g, '');
   if (cleanInitDigits.length === 16 && !initEditHp.startsWith('08') && !initEditHp.startsWith('62') && !initEditHp.startsWith('+62')) {
     initEditHp = '';
   }
   setVal('editAsesorHp', initEditHp);
-  setVal('editAsesorInstansi', found.instansi && found.instansi !== '-' ? found.instansi : '');
-  setVal('editAsesorJenjang', found.jenjang && found.jenjang !== '-' ? found.jenjang : '');
-  setVal('editAsesorPeran', found.peran && found.peran !== '-' ? found.peran : '');
-  setVal('editAsesorEmail', found.email && found.email !== '-' ? found.email : '');
-  setVal('editAsesorJk', found.jenisKelamin && found.jenisKelamin !== '-' ? found.jenisKelamin : '');
-  setVal('editAsesorTtl', found.ttl && found.ttl !== '-' ? found.ttl : '');
-  setVal('editAsesorAgama', found.agama && found.agama !== '-' ? found.agama : '');
-  setVal('editAsesorAlamat', found.alamat && found.alamat !== '-' ? found.alamat : '');
-  setVal('editAsesorPendidikan', found.pendidikan && found.pendidikan !== '-' ? found.pendidikan : '');
-  setVal('editAsesorProdi', found.prodi && found.prodi !== '-' ? found.prodi : '');
-  setVal('editAsesorKampus', found.kampus && found.kampus !== '-' ? found.kampus : '');
-  setVal('editAsesorKeahlian', found.bidangKeahlian && found.bidangKeahlian !== '-' ? found.bidangKeahlian : '');
+  setVal('editAsesorEmail', cleanField(found.emailPribadi || found.email));
+  setVal('editAsesorTelpKantor', cleanField(found.noTelpKantor).replace(/['"`’“”«»]/g, '').trim());
+  setVal('editAsesorAlamatKantor', cleanField(found.alamatKantor));
+  setVal('editAsesorAlamat', cleanField(found.alamatRumah || found.alamat));
+
+  const currentIsAktif = evaluateDbAsesorAktif(found);
+  setVal('editAsesorStatus', currentIsAktif ? 'Aktif' : 'Tidak Aktif');
+  setVal('editAsesorSedia', found.sediaBertugas || 'Bersedia');
 
   modal.classList.add('active');
 }
@@ -5515,12 +5528,14 @@ function submitEditAsesor(e) {
   const kabupaten = getVal('editAsesorKab');
   const sediaBertugas = getVal('editAsesorSedia');
   const noHp = getVal('editAsesorHp').replace(/['"`’“”«»]/g, '').trim();
-  const instansi = getVal('editAsesorInstansi');
+  const unitKerja = getVal('editAsesorInstansi');
   const jenjang = getVal('editAsesorJenjang');
-  const peran = getVal('editAsesorPeran');
+  const jabatan = getVal('editAsesorJabatan');
+  const emailPribadi = getVal('editAsesorEmail');
+  const alamatRumah = getVal('editAsesorAlamat');
 
   if (!nia || !nama || !kabupaten) {
-    showToast('Mohon lengkapi NIA, Nama, dan Kabupaten.');
+    showToast('Mohon lengkapi NIA, Nama, dan Kab/Kota.');
     return;
   }
 
@@ -5528,23 +5543,29 @@ function submitEditAsesor(e) {
     rowNumber: rowNumber,
     nia: nia,
     nama: nama,
+    nip: getVal('editAsesorNip').replace(/['"`’“”«»]/g, '').trim(),
+    noKtp: getVal('editAsesorKtp').replace(/['"`’“”«»]/g, '').trim(),
+    tempatLahir: getVal('editAsesorTempatLahir'),
+    tanggalLahir: getVal('editAsesorTanggalLahir'),
+    jenisKelamin: getVal('editAsesorJk'),
+    kabupaten: kabupaten,
+    unitKerja: unitKerja,
+    instansi: unitKerja,
+    jabatan: jabatan,
+    peran: jabatan || 'Asesor',
+    pangkat: getVal('editAsesorPangkat'),
+    pendidikan: getVal('editAsesorPendidikan'),
+    jenjang: jenjang,
+    noHp: noHp,
+    emailPribadi: emailPribadi,
+    email: emailPribadi,
+    noTelpKantor: getVal('editAsesorTelpKantor').replace(/['"`’“”«»]/g, '').trim(),
+    alamatKantor: getVal('editAsesorAlamatKantor'),
+    alamatRumah: alamatRumah,
+    alamat: alamatRumah,
     status: status,
     manualStatusOverride: true,
-    kabupaten: kabupaten,
-    sediaBertugas: sediaBertugas,
-    noHp: noHp,
-    instansi: instansi,
-    jenjang: jenjang,
-    peran: peran,
-    email: getVal('editAsesorEmail'),
-    jenisKelamin: getVal('editAsesorJk'),
-    ttl: getVal('editAsesorTtl'),
-    agama: getVal('editAsesorAgama'),
-    alamat: getVal('editAsesorAlamat'),
-    pendidikan: getVal('editAsesorPendidikan'),
-    prodi: getVal('editAsesorProdi'),
-    kampus: getVal('editAsesorKampus'),
-    bidangKeahlian: getVal('editAsesorKeahlian')
+    sediaBertugas: sediaBertugas
   };
 
   const btnSave = document.getElementById('btnSaveDbAsesor') || document.getElementById('btnSaveEditAsesor');
@@ -6173,6 +6194,13 @@ function setPubBioLookupMsg(msg, type) {
 function fillPublicBiodataForm(a) {
   if (!a) return;
   const cleanVal = function (v) { return (v && String(v).trim() !== '-') ? String(v).trim() : ''; };
+  const normalizeJk = function (v) {
+    const raw = cleanVal(v).toLowerCase();
+    if (!raw) return '';
+    if (raw === 'l' || raw.indexOf('laki') !== -1 || raw === 'pria') return 'Laki-laki';
+    if (raw === 'p' || raw.indexOf('perempuan') !== -1 || raw === 'wanita') return 'Perempuan';
+    return cleanVal(v);
+  };
   const setV = function (id, val) {
     const el = document.getElementById(id);
     if (el) el.value = val;
@@ -6182,31 +6210,44 @@ function fillPublicBiodataForm(a) {
     if (el) el.textContent = val;
   };
 
+  const statusText = cleanVal(a.status) || 'Aktif';
+  const isAktif = statusText.toLowerCase().indexOf('tidak') === -1 && statusText.toLowerCase().indexOf('nonaktif') === -1;
+
   setTxt('pubBioVerifiedNama', cleanVal(a.nama) || '-');
   setTxt('pubBioVerifiedNia', cleanVal(a.nia) || '-');
   setTxt('pubBioVerifiedKab', cleanVal(a.kabupaten) || '-');
+  const statusChip = document.getElementById('pubBioVerifiedStatus');
+  if (statusChip) {
+    statusChip.textContent = statusText;
+    statusChip.className = 'pub-status-chip ' + (isAktif ? 'aktif' : 'nonaktif');
+  }
 
   setV('pubBioNia', cleanVal(a.nia));
   setV('pubBioNama', cleanVal(a.nama));
+  setV('pubBioNip', cleanVal(a.nip).replace(/['"`’“”«»]/g, '').trim());
+  setV('pubBioKtp', cleanVal(a.noKtp).replace(/['"`’“”«»]/g, '').trim());
+  setV('pubBioTempatLahir', cleanVal(a.tempatLahir));
+  setV('pubBioTanggalLahir', cleanVal(a.tanggalLahir));
+  setV('pubBioJk', normalizeJk(a.jenisKelamin));
+
+  setV('pubBioKab', cleanVal(a.kabupaten));
+  setV('pubBioInstansi', cleanVal(a.unitKerja || a.instansi));
+  setV('pubBioJabatan', cleanVal(a.jabatan || a.peran));
+  setV('pubBioPangkat', cleanVal(a.pangkat));
+  setV('pubBioPendidikan', cleanVal(a.pendidikan));
+  setV('pubBioJenjang', cleanVal(a.jenjang));
+
   let hpVal = cleanVal(a.noHp).replace(/['"`’“”«»]/g, '').trim();
   const hpDig = hpVal.replace(/\D/g, '');
   if (hpDig.length === 16 && !hpVal.startsWith('08') && !hpVal.startsWith('62') && !hpVal.startsWith('+62')) {
     hpVal = '';
   }
   setV('pubBioHp', hpVal);
-  setV('pubBioEmail', cleanVal(a.email));
-  setV('pubBioJk', cleanVal(a.jenisKelamin));
-  setV('pubBioTtl', cleanVal(a.ttl));
-  setV('pubBioAgama', cleanVal(a.agama));
-  setV('pubBioKab', cleanVal(a.kabupaten));
-  setV('pubBioInstansi', cleanVal(a.instansi));
-  setV('pubBioAlamat', cleanVal(a.alamat));
-  setV('pubBioPendidikan', cleanVal(a.pendidikan));
-  setV('pubBioProdi', cleanVal(a.prodi));
-  setV('pubBioKampus', cleanVal(a.kampus));
-  setV('pubBioKeahlian', cleanVal(a.bidangKeahlian));
-  setV('pubBioJenjang', cleanVal(a.jenjang));
-  setV('pubBioPeran', cleanVal(a.peran));
+  setV('pubBioEmail', cleanVal(a.emailPribadi || a.email));
+  setV('pubBioTelpKantor', cleanVal(a.noTelpKantor).replace(/['"`’“”«»]/g, '').trim());
+  setV('pubBioAlamatKantor', cleanVal(a.alamatKantor));
+  setV('pubBioAlamat', cleanVal(a.alamatRumah || a.alamat));
+  setV('pubBioStatusDisplay', statusText);
   setV('pubBioSedia', (a.sediaBertugas === 'Tidak Bersedia') ? 'Tidak Bersedia' : 'Bersedia');
 
   const formWrap = document.getElementById('pubBioFormContainer');
@@ -6272,23 +6313,34 @@ function submitPublicBiodataAsesor(e) {
     return el ? String(el.value || '').trim() : '';
   };
 
+  const unitKerja = getV('pubBioInstansi');
+  const jabatan = getV('pubBioJabatan');
+  const emailPribadi = getV('pubBioEmail');
+  const alamatRumah = getV('pubBioAlamat');
+
   const payload = {
     nia: getV('pubBioNia'),
     nama: getV('pubBioNama'),
-    noHp: getV('pubBioHp').replace(/['"`’“”«»]/g, '').trim(),
-    email: getV('pubBioEmail'),
+    nip: getV('pubBioNip').replace(/['"`’“”«»]/g, '').trim(),
+    noKtp: getV('pubBioKtp').replace(/['"`’“”«»]/g, '').trim(),
+    tempatLahir: getV('pubBioTempatLahir'),
+    tanggalLahir: getV('pubBioTanggalLahir'),
     jenisKelamin: getV('pubBioJk'),
-    ttl: getV('pubBioTtl'),
-    agama: getV('pubBioAgama'),
     kabupaten: getV('pubBioKab'),
-    instansi: getV('pubBioInstansi'),
-    alamat: getV('pubBioAlamat'),
+    unitKerja: unitKerja,
+    instansi: unitKerja,
+    jabatan: jabatan,
+    peran: jabatan || 'Asesor',
+    pangkat: getV('pubBioPangkat'),
     pendidikan: getV('pubBioPendidikan'),
-    prodi: getV('pubBioProdi'),
-    kampus: getV('pubBioKampus'),
-    bidangKeahlian: getV('pubBioKeahlian'),
     jenjang: getV('pubBioJenjang'),
-    peran: getV('pubBioPeran'),
+    noHp: getV('pubBioHp').replace(/['"`’“”«»]/g, '').trim(),
+    emailPribadi: emailPribadi,
+    email: emailPribadi,
+    noTelpKantor: getV('pubBioTelpKantor').replace(/['"`’“”«»]/g, '').trim(),
+    alamatKantor: getV('pubBioAlamatKantor'),
+    alamatRumah: alamatRumah,
+    alamat: alamatRumah,
     sediaBertugas: getV('pubBioSedia')
   };
 

@@ -178,10 +178,14 @@
     }
 
     #publicBiodataPage { display: none; }
+    html.is-public-biodata-mode body { padding: 0 !important; margin: 0 !important; background: #eff6ff !important; }
+    html.is-public-biodata-mode #topProgressBarContainer,
     html.is-public-biodata-mode #loginOverlay,
     html.is-public-biodata-mode .top-header,
-    html.is-public-biodata-mode .main-container,
-    html.is-public-biodata-mode #mobileNavDrawer { display: none !important; }
+    html.is-public-biodata-mode #mobileDrawerOverlay,
+    html.is-public-biodata-mode #mobileDrawer,
+    html.is-public-biodata-mode .app-main,
+    html.is-public-biodata-mode .app-footer { display: none !important; }
     html.is-public-biodata-mode #publicBiodataPage { display: block !important; }
   </style>
 </head>
@@ -3071,31 +3075,39 @@
         <div class="modal-body edit-asesor-modal-body" style="padding: 1.15rem 1.4rem; max-height: calc(85vh - 130px); overflow-y: auto;">
           <input type="hidden" id="editAsesorRowNumber">
 
-          <!-- Bagian 1: Identitas & Kontak Utama -->
+          <!-- Bagian 1: Identitas Pribadi & Kepegawaian -->
           <div class="edit-asesor-card edit-card-blue">
             <div class="edit-asesor-card-title">
               <span class="edit-step-badge step-blue">1</span>
-              <span>Identitas Utama &amp; Kontak Resmi</span>
+              <span>Identitas Pribadi &amp; Kepegawaian</span>
             </div>
             <div class="edit-asesor-grid-2">
               <div class="edit-field-group">
-                <label for="editAsesorNia">Nomor Induk Asesor (NIA) *</label>
+                <label for="editAsesorNia">NIA (Nomor Induk Asesor) *</label>
                 <input type="text" id="editAsesorNia" class="form-control" required>
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorNama">Nama Lengkap Asesor (dengan Gelar) *</label>
+                <label for="editAsesorNama">Nama Asesor (dengan Gelar) *</label>
                 <input type="text" id="editAsesorNama" class="form-control" required>
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorHp">Nomor HP / WhatsApp *</label>
-                <input type="text" id="editAsesorHp" class="form-control" placeholder="Contoh: 081234567890" required>
+                <label for="editAsesorNip">NIP</label>
+                <input type="text" id="editAsesorNip" class="form-control" placeholder="Nomor Induk Pegawai (jika PNS/ASN)">
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorEmail">Alamat Email Aktif</label>
-                <input type="email" id="editAsesorEmail" class="form-control" placeholder="nama@email.com">
+                <label for="editAsesorKtp">No. KTP / NIK (no_ktp)</label>
+                <input type="text" id="editAsesorKtp" class="form-control" placeholder="16 digit NIK sesuai KTP">
               </div>
             </div>
             <div class="edit-asesor-grid-3" style="margin-top: 0.75rem;">
+              <div class="edit-field-group">
+                <label for="editAsesorTempatLahir">Tempat Lahir</label>
+                <input type="text" id="editAsesorTempatLahir" class="form-control" placeholder="Contoh: Kupang">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorTanggalLahir">Tanggal Lahir</label>
+                <input type="text" id="editAsesorTanggalLahir" class="form-control" placeholder="Contoh: 12 Mei 1980">
+              </div>
               <div class="edit-field-group">
                 <label for="editAsesorJk">Jenis Kelamin</label>
                 <select id="editAsesorJk" class="custom-select">
@@ -3104,74 +3116,74 @@
                   <option value="Perempuan">Perempuan</option>
                 </select>
               </div>
-              <div class="edit-field-group">
-                <label for="editAsesorTtl">Tempat, Tanggal Lahir</label>
-                <input type="text" id="editAsesorTtl" class="form-control" placeholder="Kupang, 10 Mei 1980">
-              </div>
-              <div class="edit-field-group">
-                <label for="editAsesorAgama">Agama</label>
-                <input type="text" id="editAsesorAgama" class="form-control" placeholder="Katolik / Kristen / Islam / dll">
-              </div>
             </div>
           </div>
 
-          <!-- Bagian 2: Domisili & Latar Belakang Akademik -->
+          <!-- Bagian 2: Jabatan, Instansi & Pendidikan -->
           <div class="edit-asesor-card edit-card-indigo">
             <div class="edit-asesor-card-title">
               <span class="edit-step-badge step-indigo">2</span>
-              <span>Domisili, Instansi &amp; Akademik</span>
+              <span>Jabatan, Unit Kerja &amp; Pendidikan</span>
             </div>
             <div class="edit-asesor-grid-2">
               <div class="edit-field-group">
-                <label for="editAsesorKab">Asal Kabupaten / Kota *</label>
+                <label for="editAsesorKab">Kab/Kota *</label>
                 <input type="text" id="editAsesorKab" class="form-control" required>
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorInstansi">Instansi / Unit Kerja</label>
+                <label for="editAsesorInstansi">Unit Kerja</label>
                 <input type="text" id="editAsesorInstansi" class="form-control" placeholder="Nama sekolah / kampus / dinas">
               </div>
-            </div>
-            <div class="edit-field-group" style="margin-top: 0.75rem;">
-              <label for="editAsesorAlamat">Alamat Lengkap Domisili</label>
-              <input type="text" id="editAsesorAlamat" class="form-control" placeholder="Jalan, Kelurahan/Desa, Kecamatan...">
-            </div>
-            <div class="edit-asesor-grid-2" style="margin-top: 0.75rem;">
+              <div class="edit-field-group">
+                <label for="editAsesorJabatan">Jabatan</label>
+                <input type="text" id="editAsesorJabatan" class="form-control" placeholder="Contoh: Pengawas / Dosen / Guru / Kepala Sekolah">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorPangkat">Pangkat / Golongan</label>
+                <input type="text" id="editAsesorPangkat" class="form-control" placeholder="Contoh: Pembina, IV/a">
+              </div>
               <div class="edit-field-group">
                 <label for="editAsesorPendidikan">Pendidikan Terakhir</label>
-                <input type="text" id="editAsesorPendidikan" class="form-control" placeholder="Contoh: S2 / S3 / S1">
+                <input type="text" id="editAsesorPendidikan" class="form-control" placeholder="Contoh: S1 / S2 / S3">
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorProdi">Program Studi</label>
-                <input type="text" id="editAsesorProdi" class="form-control" placeholder="Contoh: Manajemen Pendidikan">
-              </div>
-              <div class="edit-field-group">
-                <label for="editAsesorKampus">Perguruan Tinggi / Kampus</label>
-                <input type="text" id="editAsesorKampus" class="form-control" placeholder="Nama Universitas asal ijazah">
-              </div>
-              <div class="edit-field-group">
-                <label for="editAsesorKeahlian">Bidang Keahlian / Rumpun</label>
-                <input type="text" id="editAsesorKeahlian" class="form-control" placeholder="Contoh: PAUD / Pendidikan Dasar">
+                <label for="editAsesorJenjang">Jenjang</label>
+                <input type="text" id="editAsesorJenjang" class="form-control" placeholder="Contoh: PAUD / SD/MI / SMP / SMA / LINTAS">
               </div>
             </div>
           </div>
 
-          <!-- Bagian 3: Kewenangan & Status Penugasan -->
+          <!-- Bagian 3: Kontak, Alamat & Status Keaktifan -->
           <div class="edit-asesor-card edit-card-emerald">
             <div class="edit-asesor-card-title">
               <span class="edit-step-badge step-emerald">3</span>
-              <span>Kewenangan Tugas &amp; Status Keaktifan</span>
+              <span>Kontak Resmi, Alamat &amp; Status</span>
             </div>
-            <div class="edit-asesor-grid-2">
+            <div class="edit-asesor-grid-3">
               <div class="edit-field-group">
-                <label for="editAsesorJenjang">Jenjang Akreditasi</label>
-                <input type="text" id="editAsesorJenjang" class="form-control" placeholder="Contoh: SD/MI, SMP/MTs, LINTAS">
+                <label for="editAsesorHp">NO HP (WhatsApp Aktif) *</label>
+                <input type="text" id="editAsesorHp" class="form-control" placeholder="Contoh: 081234567890" required>
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorPeran">Peran / Jabatan</label>
-                <input type="text" id="editAsesorPeran" class="form-control" placeholder="Contoh: Asesor, Dosen">
+                <label for="editAsesorEmail">Email Pribadi</label>
+                <input type="email" id="editAsesorEmail" class="form-control" placeholder="nama@email.com">
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorStatus">Status Keaktifan</label>
+                <label for="editAsesorTelpKantor">No Telp Kantor</label>
+                <input type="text" id="editAsesorTelpKantor" class="form-control" placeholder="Nomor telepon instansi/kantor">
+              </div>
+            </div>
+            <div class="edit-asesor-grid-2" style="margin-top: 0.75rem;">
+              <div class="edit-field-group">
+                <label for="editAsesorAlamatKantor">Alamat Kantor</label>
+                <input type="text" id="editAsesorAlamatKantor" class="form-control" placeholder="Alamat lengkap unit kerja / kantor">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorAlamat">Alamat Rumah</label>
+                <input type="text" id="editAsesorAlamat" class="form-control" placeholder="Jalan, RT/RW, Kelurahan/Desa, Kecamatan">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorStatus">Status</label>
                 <select id="editAsesorStatus" class="custom-select">
                   <option value="Aktif">Aktif</option>
                   <option value="Tidak Aktif">Tidak Aktif</option>
@@ -3179,7 +3191,7 @@
                 </select>
               </div>
               <div class="edit-field-group">
-                <label for="editAsesorSedia">Kesediaan Bertugas (2026)</label>
+                <label for="editAsesorSedia">Sedia Bertugas (2026)</label>
                 <select id="editAsesorSedia" class="custom-select">
                   <option value="Bersedia">Bersedia</option>
                   <option value="Tidak Bersedia">Tidak Bersedia</option>
@@ -3784,7 +3796,7 @@
   </div>
 
   <!-- ==========================================================================
-       PORTAL PUBLIK PEMUTAKHIRAN BIODATA MANDIRI ASESOR BERBASIS NIA (v1.2.09)
+       PORTAL PUBLIK PEMUTAKHIRAN BIODATA MANDIRI ASESOR BERBASIS NIA (v1.2.10)
        ========================================================================== -->
   <div id="publicBiodataPage" class="pub-bio-wrapper">
     <div class="pub-bio-bg-decor"></div>
@@ -3808,7 +3820,7 @@
           <span class="pub-step-pill pill-sky">LANGKAH 1</span>
           <h2>Verifikasi Nomor Induk Asesor (NIA)</h2>
         </div>
-        <p class="pub-bio-helper">Ketik <strong>Nomor Induk Asesor (NIA)</strong> Anda dengan benar di bawah ini. Nama lengkap dan data profil Anda saat ini akan langsung dimuat secara otomatis.</p>
+        <p class="pub-bio-helper">Ketik <strong>Nomor Induk Asesor (NIA)</strong> Anda dengan benar di bawah ini. Nama dan seluruh biodata Anda yang tersimpan saat ini akan langsung dimuat secara otomatis.</p>
         <form onsubmit="lookupPublicAsesorByNia(event)" class="pub-bio-lookup-form">
           <div class="pub-bio-nia-input-wrap">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -3832,35 +3844,43 @@
           <div class="pub-verified-info">
             <div class="pub-verified-tag">DATA ASESOR DITEMUKAN &amp; TERHUBUNG</div>
             <div class="pub-verified-name" id="pubBioVerifiedNama">-</div>
-            <div class="pub-verified-meta">NIA: <strong id="pubBioVerifiedNia">-</strong> &bull; Asal: <strong id="pubBioVerifiedKab">-</strong></div>
+            <div class="pub-verified-meta">NIA: <strong id="pubBioVerifiedNia">-</strong> &bull; Kab/Kota: <strong id="pubBioVerifiedKab">-</strong> &bull; Status: <span id="pubBioVerifiedStatus" class="pub-status-chip">Aktif</span></div>
           </div>
         </div>
 
-        <!-- Langkah 2: Identitas & Kontak -->
+        <!-- Bagian A: Identitas Pribadi & Kepegawaian (17 Kolom Exact Sheet DBAsesor) -->
         <section class="pub-bio-card pub-card-emerald">
           <div class="pub-bio-card-head">
             <span class="pub-step-pill pill-emerald">BAGIAN A</span>
-            <h2>Identitas Diri &amp; Kontak Resmi</h2>
+            <h2>Identitas Pribadi &amp; Kepegawaian</h2>
           </div>
           <div class="pub-bio-grid-2">
             <div class="pub-field">
-              <label for="pubBioNia">Nomor Induk Asesor (NIA - Terkunci)</label>
+              <label for="pubBioNia">NIA (Otomatis &amp; Terkunci)</label>
               <input type="text" id="pubBioNia" class="pub-bio-input pub-readonly" readonly>
             </div>
             <div class="pub-field">
-              <label for="pubBioNama">Nama Lengkap Beserta Gelar *</label>
-              <input type="text" id="pubBioNama" class="pub-bio-input" required placeholder="Periksa ejaan nama & gelar Anda">
+              <label for="pubBioNama">Nama Asesor Beserta Gelar (Otomatis)</label>
+              <input type="text" id="pubBioNama" class="pub-bio-input" required placeholder="Terisi otomatis berdasarkan NIA">
             </div>
             <div class="pub-field">
-              <label for="pubBioHp">Nomor HP / WhatsApp Aktif *</label>
-              <input type="text" id="pubBioHp" class="pub-bio-input" required placeholder="Contoh: 081234567890">
+              <label for="pubBioNip">NIP</label>
+              <input type="text" id="pubBioNip" class="pub-bio-input" placeholder="Nomor Induk Pegawai (kosongkan/isi '-' jika non-ASN)">
             </div>
             <div class="pub-field">
-              <label for="pubBioEmail">Alamat Email Aktif</label>
-              <input type="email" id="pubBioEmail" class="pub-bio-input" placeholder="nama@email.com">
+              <label for="pubBioKtp">No. KTP / NIK (no_ktp)</label>
+              <input type="text" id="pubBioKtp" class="pub-bio-input" placeholder="16 digit nomor induk kependudukan">
             </div>
           </div>
           <div class="pub-bio-grid-3" style="margin-top: 0.9rem;">
+            <div class="pub-field">
+              <label for="pubBioTempatLahir">Tempat Lahir</label>
+              <input type="text" id="pubBioTempatLahir" class="pub-bio-input" placeholder="Contoh: Kupang">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioTanggalLahir">Tanggal Lahir</label>
+              <input type="text" id="pubBioTanggalLahir" class="pub-bio-input" placeholder="Contoh: 12 Mei 1982">
+            </div>
             <div class="pub-field">
               <label for="pubBioJk">Jenis Kelamin</label>
               <select id="pubBioJk" class="pub-bio-input">
@@ -3869,71 +3889,75 @@
                 <option value="Perempuan">Perempuan</option>
               </select>
             </div>
-            <div class="pub-field">
-              <label for="pubBioTtl">Tempat, Tanggal Lahir</label>
-              <input type="text" id="pubBioTtl" class="pub-bio-input" placeholder="Kupang, 12 Mei 1982">
-            </div>
-            <div class="pub-field">
-              <label for="pubBioAgama">Agama</label>
-              <input type="text" id="pubBioAgama" class="pub-bio-input" placeholder="Katolik / Kristen / Islam / dll">
-            </div>
           </div>
         </section>
 
-        <!-- Langkah 3: Domisili & Akademik -->
+        <!-- Bagian B: Instansi, Jabatan & Pendidikan -->
         <section class="pub-bio-card pub-card-indigo">
           <div class="pub-bio-card-head">
             <span class="pub-step-pill pill-indigo">BAGIAN B</span>
-            <h2>Domisili, Instansi &amp; Pendidikan</h2>
+            <h2>Unit Kerja, Jabatan &amp; Pendidikan</h2>
           </div>
           <div class="pub-bio-grid-2">
             <div class="pub-field">
-              <label for="pubBioKab">Asal Kabupaten / Kota *</label>
-              <input type="text" id="pubBioKab" class="pub-bio-input" required>
+              <label for="pubBioKab">Kab/Kota *</label>
+              <input type="text" id="pubBioKab" class="pub-bio-input" required placeholder="Kabupaten / Kota domisili">
             </div>
             <div class="pub-field">
-              <label for="pubBioInstansi">Instansi / Unit Kerja Saat Ini</label>
-              <input type="text" id="pubBioInstansi" class="pub-bio-input" placeholder="Nama sekolah / kampus / instansi">
+              <label for="pubBioInstansi">Unit Kerja</label>
+              <input type="text" id="pubBioInstansi" class="pub-bio-input" placeholder="Nama sekolah / kampus / dinas / lembaga">
             </div>
-          </div>
-          <div class="pub-field" style="margin-top: 0.9rem;">
-            <label for="pubBioAlamat">Alamat Domisili Lengkap</label>
-            <input type="text" id="pubBioAlamat" class="pub-bio-input" placeholder="Jalan, RT/RW, Kelurahan/Desa, Kecamatan">
-          </div>
-          <div class="pub-bio-grid-2" style="margin-top: 0.9rem;">
+            <div class="pub-field">
+              <label for="pubBioJabatan">Jabatan</label>
+              <input type="text" id="pubBioJabatan" class="pub-bio-input" placeholder="Contoh: Pengawas / Guru / Dosen / Kepala Sekolah">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioPangkat">Pangkat</label>
+              <input type="text" id="pubBioPangkat" class="pub-bio-input" placeholder="Contoh: Pembina, IV/a (atau '-' jika non-ASN)">
+            </div>
             <div class="pub-field">
               <label for="pubBioPendidikan">Pendidikan Terakhir</label>
-              <input type="text" id="pubBioPendidikan" class="pub-bio-input" placeholder="Contoh: S2 / S3 / S1">
+              <input type="text" id="pubBioPendidikan" class="pub-bio-input" placeholder="Contoh: S1 / S2 / S3">
             </div>
             <div class="pub-field">
-              <label for="pubBioProdi">Program Studi / Jurusan</label>
-              <input type="text" id="pubBioProdi" class="pub-bio-input" placeholder="Contoh: Administrasi Pendidikan">
-            </div>
-            <div class="pub-field">
-              <label for="pubBioKampus">Perguruan Tinggi / Universitas</label>
-              <input type="text" id="pubBioKampus" class="pub-bio-input" placeholder="Nama Perguruan Tinggi">
-            </div>
-            <div class="pub-field">
-              <label for="pubBioKeahlian">Bidang Keahlian / Rumpun</label>
-              <input type="text" id="pubBioKeahlian" class="pub-bio-input" placeholder="Contoh: PAUD / SD / SMP / SMA">
+              <label for="pubBioJenjang">Jenjang</label>
+              <input type="text" id="pubBioJenjang" class="pub-bio-input" placeholder="Contoh: PAUD / SD/MI / SMP / SMA / LINTAS">
             </div>
           </div>
         </section>
 
-        <!-- Langkah 4: Kewenangan & Kesiapan Tugas -->
+        <!-- Bagian C: Kontak, Alamat Lengkap & Status -->
         <section class="pub-bio-card pub-card-amber">
           <div class="pub-bio-card-head">
             <span class="pub-step-pill pill-amber">BAGIAN C</span>
-            <h2>Kewenangan &amp; Kesediaan Penugasan</h2>
+            <h2>Kontak Resmi, Alamat &amp; Status Tugas</h2>
           </div>
           <div class="pub-bio-grid-3">
             <div class="pub-field">
-              <label for="pubBioJenjang">Jenjang Akreditasi</label>
-              <input type="text" id="pubBioJenjang" class="pub-bio-input" placeholder="PAUD / SD / SMP / SMA / LINTAS">
+              <label for="pubBioHp">NO HP (WhatsApp Aktif) *</label>
+              <input type="text" id="pubBioHp" class="pub-bio-input" required placeholder="Contoh: 081234567890">
             </div>
             <div class="pub-field">
-              <label for="pubBioPeran">Peran / Tugas</label>
-              <input type="text" id="pubBioPeran" class="pub-bio-input" placeholder="Asesor / Pengawas / Dosen">
+              <label for="pubBioEmail">Email Pribadi</label>
+              <input type="email" id="pubBioEmail" class="pub-bio-input" placeholder="nama@email.com">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioTelpKantor">No Telp Kantor</label>
+              <input type="text" id="pubBioTelpKantor" class="pub-bio-input" placeholder="Nomor telepon kantor / '-' jika tidak ada">
+            </div>
+          </div>
+          <div class="pub-bio-grid-2" style="margin-top: 0.9rem;">
+            <div class="pub-field">
+              <label for="pubBioAlamatKantor">Alamat Kantor</label>
+              <input type="text" id="pubBioAlamatKantor" class="pub-bio-input" placeholder="Alamat lengkap unit kerja / kantor">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioAlamat">Alamat Rumah</label>
+              <input type="text" id="pubBioAlamat" class="pub-bio-input" placeholder="Jalan, RT/RW, Kelurahan/Desa, Kecamatan">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioStatusDisplay">Status Keaktifan (Otomatis dari Sistem)</label>
+              <input type="text" id="pubBioStatusDisplay" class="pub-bio-input pub-readonly" readonly>
             </div>
             <div class="pub-field">
               <label for="pubBioSedia">Kesediaan Bertugas Tahun 2026 *</label>

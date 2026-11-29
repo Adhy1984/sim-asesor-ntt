@@ -6625,6 +6625,32 @@
 .pub-verified-meta {
   font-size: 0.8rem;
   color: #ecfdf5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pub-status-chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.pub-status-chip.nonaktif {
+  background: rgba(239, 68, 68, 0.9);
+  border-color: #fecaca;
+}
+
+html.is-public-biodata-mode body {
+  overflow-y: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 .pub-bio-grid-2 {
