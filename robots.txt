@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://sim-asesor-ntt.vercel.app/sitemap.xml
+Sitemap: https://simasesorntt.online/sitemap.xml
