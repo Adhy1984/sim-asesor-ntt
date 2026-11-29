@@ -85,10 +85,15 @@
   <!-- Modular CSS Design System & Print Styles (Standar ZettBOT Opsi A) -->
   <link rel="stylesheet" href="style.css">
 
-  <!-- Instant Session Pre-Check: Mencegah kedipan layar login & validasi batas sesi 15 menit (v1.0.57) -->
+  <!-- Instant Session Pre-Check & Public Biodata Mode Check -->
   <script>
     (function () {
       try {
+        var srch = (window.location.search || '').toLowerCase();
+        var hsh = (window.location.hash || '').toLowerCase();
+        if (srch.indexOf('form=biodata') !== -1 || hsh.indexOf('biodata') !== -1) {
+          document.documentElement.classList.add('is-public-biodata-mode');
+        }
         var lastAct = parseInt(localStorage.getItem('SIM_ASESOR_LAST_ACTIVITY') || '0', 10);
         var isExpired = lastAct && (Date.now() - lastAct > 15 * 60 * 1000);
         if (isExpired) {
@@ -171,12 +176,21 @@
     html[data-initial-tab="etik"] #tab-etik {
       display: block !important;
     }
+
+    #publicBiodataPage { display: none; }
+    html.is-public-biodata-mode #loginOverlay,
+    html.is-public-biodata-mode .top-header,
+    html.is-public-biodata-mode .main-container,
+    html.is-public-biodata-mode #mobileNavDrawer { display: none !important; }
+    html.is-public-biodata-mode #publicBiodataPage { display: block !important; }
   </style>
 </head>
 
 <body class="login-active">
   <script>
-    if (document.documentElement.classList.contains('is-authenticated')) {
+    if (document.documentElement.classList.contains('is-public-biodata-mode')) {
+      document.body.classList.remove('login-active');
+    } else if (document.documentElement.classList.contains('is-authenticated')) {
       document.body.classList.remove('login-active');
     }
   </script>
@@ -1543,6 +1557,10 @@
           </div>
 
           <div class="btn-action-group">
+            <button type="button" class="btn-share-biodata" onclick="openShareBiodataModal()" title="Bagikan Link Form Pemutakhiran Biodata Mandiri untuk Asesor">
+              <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+              <span>Bagikan Form Biodata</span>
+            </button>
             <button type="button" class="btn-etik-shortcut" onclick="switchTab('etik', event)"
               title="Buka Menu Monitoring Kode Etik & Sanksi Asesor">
               <svg viewBox="0 0 24 24">
@@ -3006,121 +3024,168 @@
       </div>
 
       <div class="modal-footer"
-        style="padding: 0.85rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
-        <button type="button" class="btn-primary" onclick="handleEditFromProfilModal()"
-          style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 600;">
-          <svg style="width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2;"
-            viewBox="0 0 24 24">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-          </svg>
-          <span>Edit Profil</span>
-        </button>
+        style="padding: 0.85rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="btn-primary" onclick="handleEditFromProfilModal()"
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 600;">
+            <svg style="width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2;"
+              viewBox="0 0 24 24">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+            <span>Edit Profil</span>
+          </button>
+          <button type="button" class="btn-etik-catatan" onclick="handleCatatanFromProfilModal()"
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 600;"
+            title="Tulis catatan umum atau catatan visitasi untuk asesor ini">
+            <span>+ Catatan Asesor</span>
+          </button>
+        </div>
         <button type="button" class="btn-secondary" onclick="closeProfilAsesorModal()">Kembali</button>
       </div>
     </div>
   </div>
 
   <!-- ==========================================================================
-       MODAL FORM EDIT PROFIL ASESOR (DBASESOR) - v1.1.01
+       MODAL FORM EDIT PROFIL ASESOR (DBASESOR) - v1.2.09 REDESIGN
        ========================================================================== -->
   <div class="modal-backdrop" id="modalEditAsesor" style="z-index: 1060;">
-    <div class="modal-window" style="max-width: 580px; width: 95%;">
-      <div class="modal-header">
+    <div class="modal-window modal-window-lg" style="max-width: 760px; width: 96%;">
+      <div class="modal-header edit-asesor-modal-header">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div class="modal-icon-badge" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
+          <div class="modal-icon-badge" style="background: linear-gradient(135deg, #2563eb, #4f46e5); color: #ffffff;">
             <svg viewBox="0 0 24 24">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
             </svg>
           </div>
           <div>
-            <h3 class="modal-title" style="margin: 0; font-size: 1.05rem;">Edit Data Profil Asesor</h3>
-            <span style="font-size: 0.725rem; color: #64748b;">Perbarui biodata, penugasan, dan kontak WhatsApp</span>
+            <h3 class="modal-title" style="margin: 0; font-size: 1.08rem;">Edit Data Profil Asesor Lengkap</h3>
+            <span style="font-size: 0.75rem; color: #64748b;">Pemutakhiran biodata resmi, kontak WhatsApp, domisili, &amp; status bertugas</span>
           </div>
         </div>
-        <button class="modal-close-btn" onclick="closeEditAsesorModal()">&times;</button>
+        <button type="button" class="modal-close-btn" onclick="closeEditAsesorModal()">&times;</button>
       </div>
 
       <form onsubmit="submitEditAsesor(event)">
-        <div class="modal-body" style="padding: 1.25rem 1.5rem; max-height: calc(85vh - 130px); overflow-y: auto;">
+        <div class="modal-body edit-asesor-modal-body" style="padding: 1.15rem 1.4rem; max-height: calc(85vh - 130px); overflow-y: auto;">
           <input type="hidden" id="editAsesorRowNumber">
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
-            <div>
-              <label for="editAsesorNia" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Nomor
-                Induk Asesor (NIA) *</label>
-              <input type="text" id="editAsesorNia" class="form-control" style="width: 100%;" required>
+          <!-- Bagian 1: Identitas & Kontak Utama -->
+          <div class="edit-asesor-card edit-card-blue">
+            <div class="edit-asesor-card-title">
+              <span class="edit-step-badge step-blue">1</span>
+              <span>Identitas Utama &amp; Kontak Resmi</span>
             </div>
-            <div>
-              <label for="editAsesorHp" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Nomor
-                HP / WhatsApp *</label>
-              <input type="text" id="editAsesorHp" class="form-control" style="width: 100%;"
-                placeholder="Contoh: 081234567890" required>
+            <div class="edit-asesor-grid-2">
+              <div class="edit-field-group">
+                <label for="editAsesorNia">Nomor Induk Asesor (NIA) *</label>
+                <input type="text" id="editAsesorNia" class="form-control" required>
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorNama">Nama Lengkap Asesor (dengan Gelar) *</label>
+                <input type="text" id="editAsesorNama" class="form-control" required>
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorHp">Nomor HP / WhatsApp *</label>
+                <input type="text" id="editAsesorHp" class="form-control" placeholder="Contoh: 081234567890" required>
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorEmail">Alamat Email Aktif</label>
+                <input type="email" id="editAsesorEmail" class="form-control" placeholder="nama@email.com">
+              </div>
             </div>
-          </div>
-
-          <div style="margin-bottom: 0.85rem;">
-            <label for="editAsesorNama" class="form-label"
-              style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Nama
-              Lengkap Asesor (dengan Gelar) *</label>
-            <input type="text" id="editAsesorNama" class="form-control" style="width: 100%;" required>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
-            <div>
-              <label for="editAsesorKab" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Asal
-                Kabupaten / Kota *</label>
-              <input type="text" id="editAsesorKab" class="form-control" style="width: 100%;" required>
-            </div>
-            <div>
-              <label for="editAsesorInstansi" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Instansi
-                / Unit Kerja</label>
-              <input type="text" id="editAsesorInstansi" class="form-control" style="width: 100%;">
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
-            <div>
-              <label for="editAsesorJenjang" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Jenjang
-                Akreditasi</label>
-              <input type="text" id="editAsesorJenjang" class="form-control" style="width: 100%;"
-                placeholder="Contoh: SD/MI, SMP/MTs, LINTAS">
-            </div>
-            <div>
-              <label for="editAsesorPeran" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Peran
-                / Tugas</label>
-              <input type="text" id="editAsesorPeran" class="form-control" style="width: 100%;"
-                placeholder="Contoh: Asesor, Dosen">
+            <div class="edit-asesor-grid-3" style="margin-top: 0.75rem;">
+              <div class="edit-field-group">
+                <label for="editAsesorJk">Jenis Kelamin</label>
+                <select id="editAsesorJk" class="custom-select">
+                  <option value="">-- Pilih --</option>
+                  <option value="Laki-laki">Laki-laki</option>
+                  <option value="Perempuan">Perempuan</option>
+                </select>
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorTtl">Tempat, Tanggal Lahir</label>
+                <input type="text" id="editAsesorTtl" class="form-control" placeholder="Kupang, 10 Mei 1980">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorAgama">Agama</label>
+                <input type="text" id="editAsesorAgama" class="form-control" placeholder="Katolik / Kristen / Islam / dll">
+              </div>
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem;">
-            <div>
-              <label for="editAsesorStatus" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Status
-                Keaktifan</label>
-              <select id="editAsesorStatus" class="custom-select" style="width: 100%;">
-                <option value="Aktif">Aktif</option>
-                <option value="Tidak Aktif">Tidak Aktif</option>
-                <option value="Sertifikat Aktif">Sertifikat Aktif</option>
-              </select>
+          <!-- Bagian 2: Domisili & Latar Belakang Akademik -->
+          <div class="edit-asesor-card edit-card-indigo">
+            <div class="edit-asesor-card-title">
+              <span class="edit-step-badge step-indigo">2</span>
+              <span>Domisili, Instansi &amp; Akademik</span>
             </div>
-            <div>
-              <label for="editAsesorSedia" class="form-label"
-                style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; display: block;">Kesediaan
-                Bertugas (2026)</label>
-              <select id="editAsesorSedia" class="custom-select" style="width: 100%;">
-                <option value="Bersedia">Bersedia</option>
-                <option value="Tidak Bersedia">Tidak Bersedia</option>
-                <option value="-">-</option>
-              </select>
+            <div class="edit-asesor-grid-2">
+              <div class="edit-field-group">
+                <label for="editAsesorKab">Asal Kabupaten / Kota *</label>
+                <input type="text" id="editAsesorKab" class="form-control" required>
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorInstansi">Instansi / Unit Kerja</label>
+                <input type="text" id="editAsesorInstansi" class="form-control" placeholder="Nama sekolah / kampus / dinas">
+              </div>
+            </div>
+            <div class="edit-field-group" style="margin-top: 0.75rem;">
+              <label for="editAsesorAlamat">Alamat Lengkap Domisili</label>
+              <input type="text" id="editAsesorAlamat" class="form-control" placeholder="Jalan, Kelurahan/Desa, Kecamatan...">
+            </div>
+            <div class="edit-asesor-grid-2" style="margin-top: 0.75rem;">
+              <div class="edit-field-group">
+                <label for="editAsesorPendidikan">Pendidikan Terakhir</label>
+                <input type="text" id="editAsesorPendidikan" class="form-control" placeholder="Contoh: S2 / S3 / S1">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorProdi">Program Studi</label>
+                <input type="text" id="editAsesorProdi" class="form-control" placeholder="Contoh: Manajemen Pendidikan">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorKampus">Perguruan Tinggi / Kampus</label>
+                <input type="text" id="editAsesorKampus" class="form-control" placeholder="Nama Universitas asal ijazah">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorKeahlian">Bidang Keahlian / Rumpun</label>
+                <input type="text" id="editAsesorKeahlian" class="form-control" placeholder="Contoh: PAUD / Pendidikan Dasar">
+              </div>
+            </div>
+          </div>
+
+          <!-- Bagian 3: Kewenangan & Status Penugasan -->
+          <div class="edit-asesor-card edit-card-emerald">
+            <div class="edit-asesor-card-title">
+              <span class="edit-step-badge step-emerald">3</span>
+              <span>Kewenangan Tugas &amp; Status Keaktifan</span>
+            </div>
+            <div class="edit-asesor-grid-2">
+              <div class="edit-field-group">
+                <label for="editAsesorJenjang">Jenjang Akreditasi</label>
+                <input type="text" id="editAsesorJenjang" class="form-control" placeholder="Contoh: SD/MI, SMP/MTs, LINTAS">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorPeran">Peran / Jabatan</label>
+                <input type="text" id="editAsesorPeran" class="form-control" placeholder="Contoh: Asesor, Dosen">
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorStatus">Status Keaktifan</label>
+                <select id="editAsesorStatus" class="custom-select">
+                  <option value="Aktif">Aktif</option>
+                  <option value="Tidak Aktif">Tidak Aktif</option>
+                  <option value="Sertifikat Aktif">Sertifikat Aktif</option>
+                </select>
+              </div>
+              <div class="edit-field-group">
+                <label for="editAsesorSedia">Kesediaan Bertugas (2026)</label>
+                <select id="editAsesorSedia" class="custom-select">
+                  <option value="Bersedia">Bersedia</option>
+                  <option value="Tidak Bersedia">Tidak Bersedia</option>
+                  <option value="-">-</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -3129,7 +3194,7 @@
           style="padding: 0.85rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.5rem;">
           <button type="button" class="btn-secondary" onclick="closeEditAsesorModal()">Batal</button>
           <button type="submit" class="btn-primary" id="btnSaveDbAsesor">
-            <span id="lblSaveDbAsesor">Simpan Perubahan</span>
+            <span id="lblSaveDbAsesor">Simpan Perubahan Profil</span>
           </button>
         </div>
       </form>
@@ -3419,8 +3484,14 @@
           <div class="etik-subcard-box">
             <div class="etik-subcard-title">
               <span id="catatanFormHeaderLabel">1. Tambah Catatan Asesor 1 &amp; Tanggal</span>
-              <span style="font-weight: 500; text-transform: none; color: #64748b;">Ketik nama atau NIA untuk memfilter
-                cepat</span>
+              <span style="font-weight: 500; text-transform: none; color: #64748b;">Pilih jenis catatan &amp; cari asesor</span>
+            </div>
+            <div style="margin-bottom: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.55rem 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+              <label for="catatanJenisMode" style="font-size: 0.74rem; font-weight: 700; color: #312e81; margin: 0;">Jenis Catatan:</label>
+              <select id="catatanJenisMode" class="custom-select" onchange="toggleCatatanJenisMode(this.value)" style="flex: 1; min-width: 220px; font-weight: 600;">
+                <option value="VISITASI">Catatan Visitasi Sekolah (Sertakan Sekolah &amp; Pasangan Tim)</option>
+                <option value="UMUM">Catatan Umum / Personal Asesor (Bebas Non-Visitasi Sekolah)</option>
+              </select>
             </div>
             <div class="etik-modal-grid-asesor1">
               <div>
@@ -3455,7 +3526,7 @@
             </div>
           </div>
 
-          <div class="etik-subcard-box">
+          <div class="etik-subcard-box" id="catatanBoxAsesor2">
             <div class="etik-subcard-title">
               <span>2. Nama Asesor 2 / Pasangan Tim (Opsional)</span>
               <span style="font-weight: 500; text-transform: none; color: #64748b;">Jika visitasi bersama pasangan
@@ -3499,7 +3570,7 @@
             </label>
           </div>
 
-          <div class="etik-subcard-box">
+          <div class="etik-subcard-box" id="catatanBoxSekolah">
             <div class="etik-subcard-title">
               <span>3. Data Sekolah yang Divisitasi</span>
               <span style="font-weight: 500; text-transform: none; color: #64748b;">Pilih dari daftar sekolah atau ketik
@@ -3529,7 +3600,7 @@
           </div>
 
           <div style="margin-bottom: 0.85rem;">
-            <label for="catatanInputUraian" class="form-label"
+            <label for="catatanInputUraian" id="catatanUraianLabel" class="form-label"
               style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">4.
               Uraian Catatan Temuan *</label>
             <textarea id="catatanInputUraian" class="form-control" rows="3"
@@ -3667,6 +3738,239 @@
           <button type="submit" class="btn-primary" id="btnSubmitAsesiEtik">Simpan Catatan Asesi</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL BAGIKAN LINK FORM BIODATA ASESOR (v1.2.09) -->
+  <div class="modal-backdrop" id="modalShareBiodata" onclick="if(event.target===this) closeShareBiodataModal()" style="z-index: 1070;">
+    <div class="modal-window" style="max-width: 560px; width: 95%;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%); color: #ffffff; border-bottom: none;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div class="modal-icon-badge" style="background: rgba(255,255,255,0.2); color: #ffffff;">
+            <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          </div>
+          <div>
+            <h3 class="modal-title" style="margin: 0; color: #ffffff; font-size: 1.05rem;">Bagikan Form Biodata Mandiri Asesor</h3>
+            <span style="font-size: 0.74rem; color: #dbeafe;">Asesor cukup memasukkan NIA untuk melihat &amp; memperbaiki datanya sendiri</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeShareBiodataModal()" style="color: #ffffff;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem 1.4rem;">
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem; margin-bottom: 1rem; font-size: 0.8rem; color: #1e3a8a; line-height: 1.45;">
+          Bagikan tautan di bawah ke grup WhatsApp asesor BAN-PDM NTT. Saat dibuka, asesor cukup mengetik <strong>NIA</strong> mereka, nama &amp; profil lama otomatis muncul, lalu hasil perbaikannya <strong>tersimpan otomatis</strong> ke Data Asesor!
+        </div>
+
+        <label for="shareBiodataUrlInput" style="display: block; font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Tautan Resmi Formulir Biodata Asesor:</label>
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+          <input type="text" id="shareBiodataUrlInput" class="form-control" readonly style="flex: 1; font-family: monospace; font-size: 0.82rem; background: #f8fafc; font-weight: 600; color: #1d4ed8;">
+          <button type="button" class="btn-primary" onclick="copyShareBiodataUrl()" style="white-space: nowrap;">Salin Link</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
+          <button type="button" class="btn-share-wa" onclick="shareBiodataToWhatsapp()">
+            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>Bagikan ke WhatsApp</span>
+          </button>
+          <button type="button" class="btn-secondary" onclick="previewPublicBiodataForm()" style="justify-content: center; font-weight: 600;">
+            <span>Buka Pratinjau Form</span>
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 0.8rem 1.4rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+        <button type="button" class="btn-secondary" onclick="closeShareBiodataModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       PORTAL PUBLIK PEMUTAKHIRAN BIODATA MANDIRI ASESOR BERBASIS NIA (v1.2.09)
+       ========================================================================== -->
+  <div id="publicBiodataPage" class="pub-bio-wrapper">
+    <div class="pub-bio-bg-decor"></div>
+    <div class="pub-bio-container">
+
+      <!-- Banner Header Resmi Berwarna dengan Logo BAN-PDM NTT -->
+      <header class="pub-bio-hero">
+        <div class="pub-bio-logo-box">
+          <img id="pubBioLogoImg" src="favicon.png" alt="Logo Resmi BAN-PDM">
+        </div>
+        <div class="pub-bio-hero-text">
+          <div class="pub-bio-badge">PORTAL MANDIRI ASESOR &bull; TAHUN 2026</div>
+          <h1>Pemutakhiran Biodata Asesor</h1>
+          <p class="pub-bio-subtitle">Badan Akreditasi Nasional Pendidikan Anak Usia Dini, Pendidikan Dasar, dan Pendidikan Menengah (BAN-PDM) <strong>Provinsi Nusa Tenggara Timur</strong></p>
+        </div>
+      </header>
+
+      <!-- Langkah 1: Pencarian Kata Kunci NIA -->
+      <section class="pub-bio-card pub-card-sky" id="pubBioLookupSection">
+        <div class="pub-bio-card-head">
+          <span class="pub-step-pill pill-sky">LANGKAH 1</span>
+          <h2>Verifikasi Nomor Induk Asesor (NIA)</h2>
+        </div>
+        <p class="pub-bio-helper">Ketik <strong>Nomor Induk Asesor (NIA)</strong> Anda dengan benar di bawah ini. Nama lengkap dan data profil Anda saat ini akan langsung dimuat secara otomatis.</p>
+        <form onsubmit="lookupPublicAsesorByNia(event)" class="pub-bio-lookup-form">
+          <div class="pub-bio-nia-input-wrap">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="pubBioSearchNia" class="pub-bio-input" placeholder="Masukkan NIA Anda (Contoh: 531201810124008)..." autocomplete="off" required>
+          </div>
+          <button type="submit" id="btnPubBioCari" class="pub-btn-lookup">
+            <span>Cek &amp; Muat Data NIA</span>
+            <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </form>
+        <div id="pubBioLookupStatus" class="pub-bio-status-msg" style="display: none;"></div>
+      </section>
+
+      <!-- Form Biodata Otomatis (Muncul Setelah NIA Ditemukan) -->
+      <form id="pubBioFormContainer" onsubmit="submitPublicBiodataAsesor(event)" style="display: none;">
+        <!-- Banner Identitas Terverifikasi -->
+        <div class="pub-bio-verified-banner">
+          <div class="pub-verified-icon">
+            <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div class="pub-verified-info">
+            <div class="pub-verified-tag">DATA ASESOR DITEMUKAN &amp; TERHUBUNG</div>
+            <div class="pub-verified-name" id="pubBioVerifiedNama">-</div>
+            <div class="pub-verified-meta">NIA: <strong id="pubBioVerifiedNia">-</strong> &bull; Asal: <strong id="pubBioVerifiedKab">-</strong></div>
+          </div>
+        </div>
+
+        <!-- Langkah 2: Identitas & Kontak -->
+        <section class="pub-bio-card pub-card-emerald">
+          <div class="pub-bio-card-head">
+            <span class="pub-step-pill pill-emerald">BAGIAN A</span>
+            <h2>Identitas Diri &amp; Kontak Resmi</h2>
+          </div>
+          <div class="pub-bio-grid-2">
+            <div class="pub-field">
+              <label for="pubBioNia">Nomor Induk Asesor (NIA - Terkunci)</label>
+              <input type="text" id="pubBioNia" class="pub-bio-input pub-readonly" readonly>
+            </div>
+            <div class="pub-field">
+              <label for="pubBioNama">Nama Lengkap Beserta Gelar *</label>
+              <input type="text" id="pubBioNama" class="pub-bio-input" required placeholder="Periksa ejaan nama & gelar Anda">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioHp">Nomor HP / WhatsApp Aktif *</label>
+              <input type="text" id="pubBioHp" class="pub-bio-input" required placeholder="Contoh: 081234567890">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioEmail">Alamat Email Aktif</label>
+              <input type="email" id="pubBioEmail" class="pub-bio-input" placeholder="nama@email.com">
+            </div>
+          </div>
+          <div class="pub-bio-grid-3" style="margin-top: 0.9rem;">
+            <div class="pub-field">
+              <label for="pubBioJk">Jenis Kelamin</label>
+              <select id="pubBioJk" class="pub-bio-input">
+                <option value="">-- Pilih --</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+            <div class="pub-field">
+              <label for="pubBioTtl">Tempat, Tanggal Lahir</label>
+              <input type="text" id="pubBioTtl" class="pub-bio-input" placeholder="Kupang, 12 Mei 1982">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioAgama">Agama</label>
+              <input type="text" id="pubBioAgama" class="pub-bio-input" placeholder="Katolik / Kristen / Islam / dll">
+            </div>
+          </div>
+        </section>
+
+        <!-- Langkah 3: Domisili & Akademik -->
+        <section class="pub-bio-card pub-card-indigo">
+          <div class="pub-bio-card-head">
+            <span class="pub-step-pill pill-indigo">BAGIAN B</span>
+            <h2>Domisili, Instansi &amp; Pendidikan</h2>
+          </div>
+          <div class="pub-bio-grid-2">
+            <div class="pub-field">
+              <label for="pubBioKab">Asal Kabupaten / Kota *</label>
+              <input type="text" id="pubBioKab" class="pub-bio-input" required>
+            </div>
+            <div class="pub-field">
+              <label for="pubBioInstansi">Instansi / Unit Kerja Saat Ini</label>
+              <input type="text" id="pubBioInstansi" class="pub-bio-input" placeholder="Nama sekolah / kampus / instansi">
+            </div>
+          </div>
+          <div class="pub-field" style="margin-top: 0.9rem;">
+            <label for="pubBioAlamat">Alamat Domisili Lengkap</label>
+            <input type="text" id="pubBioAlamat" class="pub-bio-input" placeholder="Jalan, RT/RW, Kelurahan/Desa, Kecamatan">
+          </div>
+          <div class="pub-bio-grid-2" style="margin-top: 0.9rem;">
+            <div class="pub-field">
+              <label for="pubBioPendidikan">Pendidikan Terakhir</label>
+              <input type="text" id="pubBioPendidikan" class="pub-bio-input" placeholder="Contoh: S2 / S3 / S1">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioProdi">Program Studi / Jurusan</label>
+              <input type="text" id="pubBioProdi" class="pub-bio-input" placeholder="Contoh: Administrasi Pendidikan">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioKampus">Perguruan Tinggi / Universitas</label>
+              <input type="text" id="pubBioKampus" class="pub-bio-input" placeholder="Nama Perguruan Tinggi">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioKeahlian">Bidang Keahlian / Rumpun</label>
+              <input type="text" id="pubBioKeahlian" class="pub-bio-input" placeholder="Contoh: PAUD / SD / SMP / SMA">
+            </div>
+          </div>
+        </section>
+
+        <!-- Langkah 4: Kewenangan & Kesiapan Tugas -->
+        <section class="pub-bio-card pub-card-amber">
+          <div class="pub-bio-card-head">
+            <span class="pub-step-pill pill-amber">BAGIAN C</span>
+            <h2>Kewenangan &amp; Kesediaan Penugasan</h2>
+          </div>
+          <div class="pub-bio-grid-3">
+            <div class="pub-field">
+              <label for="pubBioJenjang">Jenjang Akreditasi</label>
+              <input type="text" id="pubBioJenjang" class="pub-bio-input" placeholder="PAUD / SD / SMP / SMA / LINTAS">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioPeran">Peran / Tugas</label>
+              <input type="text" id="pubBioPeran" class="pub-bio-input" placeholder="Asesor / Pengawas / Dosen">
+            </div>
+            <div class="pub-field">
+              <label for="pubBioSedia">Kesediaan Bertugas Tahun 2026 *</label>
+              <select id="pubBioSedia" class="pub-bio-input" required>
+                <option value="Bersedia">Bersedia Bertugas</option>
+                <option value="Tidak Bersedia">Tidak Bersedia</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <div class="pub-bio-submit-bar">
+          <button type="submit" id="btnPubBioSave" class="pub-btn-submit">
+            <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>Simpan &amp; Sinkronkan Biodata Saya</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Kartu Konfirmasi Sukses -->
+      <section class="pub-bio-card pub-card-success" id="pubBioSuccessCard" style="display: none;">
+        <div class="pub-success-icon">
+          <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <h2>Terima Kasih! Biodata Berhasil Diperbarui</h2>
+        <p id="pubBioSuccessDesc">Data biodata Anda telah tersimpan dan otomatis tersinkron ke Sistem Informasi Monitoring &amp; Evaluasi BAN-PDM Provinsi NTT.</p>
+        <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem;">
+          <button type="button" class="pub-btn-lookup" onclick="resetPublicBiodataPage()">Cek / Perbarui Data Lainnya</button>
+        </div>
+      </section>
+
+      <footer class="pub-bio-footer">
+        <div>&copy; 2026 <strong>BAN-PDM Provinsi Nusa Tenggara Timur</strong> &bull; Kompleks BPMP NTT, Jl. Jenderal Soeharto No. 57A, Kupang</div>
+        <div id="pubBioBackAdminWrap" style="margin-top: 0.45rem;">
+          <a href="#" onclick="exitPublicBiodataMode(event)" style="color: #2563eb; font-weight: 600; text-decoration: none;">&larr; Kembali ke Portal Login Admin SIM-ASESOR</a>
+        </div>
+      </footer>
     </div>
   </div>
 

@@ -148,6 +148,12 @@ function getClientDeviceInfo() {
   ApiRunner.prototype.updateDbAsesor = function (asesorData, token) {
     this._callApi('updateDbAsesor', { asesorData: asesorData, token: token });
   };
+  ApiRunner.prototype.cariBiodataAsesorByNia = function (nia) {
+    this._callApi('cariBiodataAsesorByNia', { nia: nia });
+  };
+  ApiRunner.prototype.simpanBiodataMandiriAsesor = function (asesorData) {
+    this._callApi('simpanBiodataMandiriAsesor', { asesorData: asesorData });
+  };
   ApiRunner.prototype.ambilSemuaDataEtik = function (token) {
     this._callApi('ambilSemuaDataEtik', { token: token });
   };
@@ -5476,6 +5482,15 @@ function openEditAsesorModal(niaKey, rowNum, namaKey) {
   setVal('editAsesorInstansi', found.instansi && found.instansi !== '-' ? found.instansi : '');
   setVal('editAsesorJenjang', found.jenjang && found.jenjang !== '-' ? found.jenjang : '');
   setVal('editAsesorPeran', found.peran && found.peran !== '-' ? found.peran : '');
+  setVal('editAsesorEmail', found.email && found.email !== '-' ? found.email : '');
+  setVal('editAsesorJk', found.jenisKelamin && found.jenisKelamin !== '-' ? found.jenisKelamin : '');
+  setVal('editAsesorTtl', found.ttl && found.ttl !== '-' ? found.ttl : '');
+  setVal('editAsesorAgama', found.agama && found.agama !== '-' ? found.agama : '');
+  setVal('editAsesorAlamat', found.alamat && found.alamat !== '-' ? found.alamat : '');
+  setVal('editAsesorPendidikan', found.pendidikan && found.pendidikan !== '-' ? found.pendidikan : '');
+  setVal('editAsesorProdi', found.prodi && found.prodi !== '-' ? found.prodi : '');
+  setVal('editAsesorKampus', found.kampus && found.kampus !== '-' ? found.kampus : '');
+  setVal('editAsesorKeahlian', found.bidangKeahlian && found.bidangKeahlian !== '-' ? found.bidangKeahlian : '');
 
   modal.classList.add('active');
 }
@@ -5488,16 +5503,21 @@ function closeEditAsesorModal() {
 function submitEditAsesor(e) {
   if (e && e.preventDefault) e.preventDefault();
 
-  const rowNumber = parseInt(document.getElementById('editAsesorRowNumber').value, 10);
-  const nia = document.getElementById('editAsesorNia').value.trim();
-  const nama = document.getElementById('editAsesorNama').value.trim();
-  const status = document.getElementById('editAsesorStatus').value.trim();
-  const kabupaten = document.getElementById('editAsesorKab').value.trim();
-  const sediaBertugas = document.getElementById('editAsesorSedia').value.trim();
-  const noHp = document.getElementById('editAsesorHp').value.replace(/['"`’“”«»]/g, '').trim();
-  const instansi = document.getElementById('editAsesorInstansi').value.trim();
-  const jenjang = document.getElementById('editAsesorJenjang').value.trim();
-  const peran = document.getElementById('editAsesorPeran').value.trim();
+  const getVal = function (id) {
+    const el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : '';
+  };
+
+  const rowNumber = parseInt(getVal('editAsesorRowNumber'), 10);
+  const nia = getVal('editAsesorNia');
+  const nama = getVal('editAsesorNama');
+  const status = getVal('editAsesorStatus');
+  const kabupaten = getVal('editAsesorKab');
+  const sediaBertugas = getVal('editAsesorSedia');
+  const noHp = getVal('editAsesorHp').replace(/['"`’“”«»]/g, '').trim();
+  const instansi = getVal('editAsesorInstansi');
+  const jenjang = getVal('editAsesorJenjang');
+  const peran = getVal('editAsesorPeran');
 
   if (!nia || !nama || !kabupaten) {
     showToast('Mohon lengkapi NIA, Nama, dan Kabupaten.');
@@ -5515,7 +5535,16 @@ function submitEditAsesor(e) {
     noHp: noHp,
     instansi: instansi,
     jenjang: jenjang,
-    peran: peran
+    peran: peran,
+    email: getVal('editAsesorEmail'),
+    jenisKelamin: getVal('editAsesorJk'),
+    ttl: getVal('editAsesorTtl'),
+    agama: getVal('editAsesorAgama'),
+    alamat: getVal('editAsesorAlamat'),
+    pendidikan: getVal('editAsesorPendidikan'),
+    prodi: getVal('editAsesorProdi'),
+    kampus: getVal('editAsesorKampus'),
+    bidangKeahlian: getVal('editAsesorKeahlian')
   };
 
   const btnSave = document.getElementById('btnSaveDbAsesor') || document.getElementById('btnSaveEditAsesor');
@@ -5538,19 +5567,16 @@ function submitEditAsesor(e) {
       }, payload));
     }
 
-    // Re-sort secara alfabetis A-Z
     DB_ASESOR_STATE.asesors.sort(function (a, b) {
       const nameA = String(a.nama || '').trim();
       const nameB = String(b.nama || '').trim();
       return nameA.localeCompare(nameB, 'id', { sensitivity: 'base' });
     });
 
-    // Update LocalStorage cache
     try {
       localStorage.setItem('SIM_ASESOR_DB_ASESOR_CACHE', JSON.stringify(DB_ASESOR_STATE.asesors));
     } catch (err) {}
 
-    // Update Dexie v3
     if (typeof initDexieDb === 'function') {
       initDexieDb().then(function (db) {
         if (db && db.asesor) {
@@ -5559,7 +5585,6 @@ function submitEditAsesor(e) {
       }).catch(function () {});
     }
 
-    // Update in APP_STATE.daftarAsesor if exists
     if (Array.isArray(APP_STATE.daftarAsesor)) {
       const dIdx = APP_STATE.daftarAsesor.findIndex(function (a) {
         return (nia && a.nia && String(a.nia).trim() === nia) ||
@@ -5577,27 +5602,34 @@ function submitEditAsesor(e) {
     updateDbAsesorKpis(DB_ASESOR_STATE.asesors);
   };
 
-  // Mode REST API / Vercel
-  fetch(APP_STATE.apiBaseUrl ? (APP_STATE.apiBaseUrl + '?action=updateDbAsesor') : '?action=updateDbAsesor', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'updateDbAsesor', asesorData: payload, currentUser: APP_STATE.currentUser })
-  })
-    .then(function (res) { return res.json(); })
-    .then(function (res) {
-      if (btnSave) btnSave.disabled = false;
-      if (lblSave) lblSave.textContent = 'Simpan Perubahan';
-      commitLocalUpdates();
-      showToast(res && res.success ? (res.message || 'Data Asesor berhasil diperbarui.') : 'Data Asesor berhasil diperbarui (Simulasi Lokal).');
-      closeEditAsesorModal();
-    })
-    .catch(function (err) {
-      if (btnSave) btnSave.disabled = false;
-      if (lblSave) lblSave.textContent = 'Simpan Perubahan';
-      commitLocalUpdates();
-      showToast('Data Asesor berhasil diperbarui di cache.');
-      closeEditAsesorModal();
-    });
+  const activeToken = (APP_STATE && APP_STATE.sessionToken) || sessionStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || localStorage.getItem('SIM_ASESOR_SESSION_TOKEN') || '';
+
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btnSave) btnSave.disabled = false;
+        if (lblSave) lblSave.textContent = 'Simpan Perubahan Profil';
+        if (res && res.success) {
+          commitLocalUpdates();
+          showToast(res.message || 'Data Asesor berhasil diperbarui.');
+          closeEditAsesorModal();
+        } else {
+          showToast((res && res.message) ? res.message : 'Gagal menyimpan perubahan profil.', true);
+        }
+      })
+      .withFailureHandler(function (err) {
+        if (btnSave) btnSave.disabled = false;
+        if (lblSave) lblSave.textContent = 'Simpan Perubahan Profil';
+        showToast('Gagal menyimpan ke server: ' + (err && err.message ? err.message : err), true);
+      })
+      .updateDbAsesor(payload, activeToken);
+  } else {
+    if (btnSave) btnSave.disabled = false;
+    if (lblSave) lblSave.textContent = 'Simpan Perubahan Profil';
+    commitLocalUpdates();
+    showToast('Data Asesor berhasil diperbarui di cache lokal.');
+    closeEditAsesorModal();
+  }
 }
 
 function handleProfilBtnClick(btn) {
@@ -6015,6 +6047,322 @@ function closeProfilAsesorModal(e) {
   const modal = document.getElementById('modalProfilAsesor');
   if (modal) modal.classList.remove('active');
 }
+
+function handleCatatanFromProfilModal() {
+  if (!CURRENT_PROFIL_ASESOR) {
+    showToast('Data asesor tidak tersedia.');
+    return;
+  }
+  const nia = CURRENT_PROFIL_ASESOR.nia || '';
+  const nama = CURRENT_PROFIL_ASESOR.nama || '';
+  closeProfilAsesorModal();
+  if (typeof openCatatanEtikModal === 'function') {
+    openCatatanEtikModal(nia, nama);
+    if (typeof toggleCatatanJenisMode === 'function') {
+      toggleCatatanJenisMode('UMUM');
+    }
+  }
+}
+
+/* ==========================================================================
+   PORTAL PUBLIK FORMULIR BIODATA MANDIRI ASESOR BERBASIS NIA (v1.2.09)
+   ========================================================================== */
+function getShareBiodataUrl() {
+  if (APP_STATE && APP_STATE.isGoogleAppsScript) {
+    return window.location.href.split('#')[0] + '#biodata';
+  }
+  const base = window.location.origin + window.location.pathname;
+  return base + '?form=biodata';
+}
+
+function openShareBiodataModal() {
+  const modal = document.getElementById('modalShareBiodata');
+  const inp = document.getElementById('shareBiodataUrlInput');
+  if (inp) inp.value = getShareBiodataUrl();
+  if (modal) modal.classList.add('active');
+}
+
+function closeShareBiodataModal() {
+  const modal = document.getElementById('modalShareBiodata');
+  if (modal) modal.classList.remove('active');
+}
+
+function copyShareBiodataUrl() {
+  const inp = document.getElementById('shareBiodataUrlInput');
+  if (!inp) return;
+  inp.select();
+  inp.setSelectionRange(0, 99999);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(inp.value).then(function () {
+      showToast('Link Form Biodata berhasil disalin! Siap dibagikan ke grup WA.');
+    }).catch(function () {
+      document.execCommand('copy');
+      showToast('Link Form Biodata disalin.');
+    });
+  } else {
+    document.execCommand('copy');
+    showToast('Link Form Biodata disalin.');
+  }
+}
+
+function shareBiodataToWhatsapp() {
+  const url = getShareBiodataUrl();
+  const msg = 'Yth. Bapak/Ibu Asesor BAN-PDM Provinsi NTT,\n\n' +
+    'Mohon berkenan memeriksa dan memutakhirkan data biodata profil asesor Anda melalui tautan resmi berikut:\n' +
+    url + '\n\n' +
+    'Petunjuk:\n' +
+    '1. Ketik Nomor Induk Asesor (NIA) Anda.\n' +
+    '2. Klik "Cek & Muat Data NIA" (Nama & data Anda otomatis muncul).\n' +
+    '3. Perbaiki/lengkapi data yang kurang tepat lalu klik "Simpan & Sinkronkan".\n\n' +
+    'Terima kasih.\nBAN-PDM Provinsi NTT';
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
+}
+
+function previewPublicBiodataForm() {
+  closeShareBiodataModal();
+  enterPublicBiodataMode();
+}
+
+function populatePublicBiodataLogo() {
+  const targetImg = document.getElementById('pubBioLogoImg');
+  if (!targetImg) return;
+  const embeddedImg = document.querySelector('.login-brand-icon img') || document.querySelector('.kop-logo img');
+  if (embeddedImg && embeddedImg.src && embeddedImg.src.indexOf('data:image') === 0) {
+    targetImg.src = embeddedImg.src;
+  }
+}
+
+function enterPublicBiodataMode() {
+  document.documentElement.classList.add('is-public-biodata-mode');
+  document.body.classList.remove('login-active');
+  populatePublicBiodataLogo();
+  resetPublicBiodataPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function exitPublicBiodataMode(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  document.documentElement.classList.remove('is-public-biodata-mode');
+  try {
+    if (window.history && window.history.replaceState) {
+      const cleanUrl = window.location.origin + window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  } catch (err) {}
+  if (APP_STATE && APP_STATE.isAuthenticated) {
+    document.body.classList.remove('login-active');
+  } else {
+    document.body.classList.add('login-active');
+  }
+}
+
+function setPubBioLookupMsg(msg, type) {
+  const el = document.getElementById('pubBioLookupStatus');
+  if (!el) return;
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+    el.className = 'pub-bio-status-msg';
+    return;
+  }
+  el.textContent = msg;
+  el.className = 'pub-bio-status-msg ' + (type === 'error' ? 'error' : 'info');
+  el.style.display = 'block';
+}
+
+function fillPublicBiodataForm(a) {
+  if (!a) return;
+  const cleanVal = function (v) { return (v && String(v).trim() !== '-') ? String(v).trim() : ''; };
+  const setV = function (id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  const setTxt = function (id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setTxt('pubBioVerifiedNama', cleanVal(a.nama) || '-');
+  setTxt('pubBioVerifiedNia', cleanVal(a.nia) || '-');
+  setTxt('pubBioVerifiedKab', cleanVal(a.kabupaten) || '-');
+
+  setV('pubBioNia', cleanVal(a.nia));
+  setV('pubBioNama', cleanVal(a.nama));
+  let hpVal = cleanVal(a.noHp).replace(/['"`’“”«»]/g, '').trim();
+  const hpDig = hpVal.replace(/\D/g, '');
+  if (hpDig.length === 16 && !hpVal.startsWith('08') && !hpVal.startsWith('62') && !hpVal.startsWith('+62')) {
+    hpVal = '';
+  }
+  setV('pubBioHp', hpVal);
+  setV('pubBioEmail', cleanVal(a.email));
+  setV('pubBioJk', cleanVal(a.jenisKelamin));
+  setV('pubBioTtl', cleanVal(a.ttl));
+  setV('pubBioAgama', cleanVal(a.agama));
+  setV('pubBioKab', cleanVal(a.kabupaten));
+  setV('pubBioInstansi', cleanVal(a.instansi));
+  setV('pubBioAlamat', cleanVal(a.alamat));
+  setV('pubBioPendidikan', cleanVal(a.pendidikan));
+  setV('pubBioProdi', cleanVal(a.prodi));
+  setV('pubBioKampus', cleanVal(a.kampus));
+  setV('pubBioKeahlian', cleanVal(a.bidangKeahlian));
+  setV('pubBioJenjang', cleanVal(a.jenjang));
+  setV('pubBioPeran', cleanVal(a.peran));
+  setV('pubBioSedia', (a.sediaBertugas === 'Tidak Bersedia') ? 'Tidak Bersedia' : 'Bersedia');
+
+  const formWrap = document.getElementById('pubBioFormContainer');
+  const successCard = document.getElementById('pubBioSuccessCard');
+  if (successCard) successCard.style.display = 'none';
+  if (formWrap) {
+    formWrap.style.display = 'block';
+    formWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function lookupPublicAsesorByNia(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const inp = document.getElementById('pubBioSearchNia');
+  const btn = document.getElementById('btnPubBioCari');
+  const queryNia = inp ? String(inp.value || '').replace(/\s+/g, '').trim() : '';
+
+  if (!queryNia || queryNia.length < 5) {
+    setPubBioLookupMsg('Silakan masukkan Nomor Induk Asesor (NIA) yang valid terlebih dahulu.', 'error');
+    return;
+  }
+
+  setPubBioLookupMsg('Mencari data NIA ' + queryNia + ' di database BAN-PDM NTT...', 'info');
+  if (btn) btn.disabled = true;
+
+  const onLookupResult = function (res) {
+    if (btn) btn.disabled = false;
+    if (res && res.success && res.asesor) {
+      setPubBioLookupMsg('', 'info');
+      fillPublicBiodataForm(res.asesor);
+    } else {
+      const formWrap = document.getElementById('pubBioFormContainer');
+      if (formWrap) formWrap.style.display = 'none';
+      setPubBioLookupMsg((res && res.message) ? res.message : ('NIA "' + queryNia + '" tidak ditemukan di Database Asesor.'), 'error');
+    }
+  };
+
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(onLookupResult)
+      .withFailureHandler(function (err) {
+        if (btn) btn.disabled = false;
+        setPubBioLookupMsg('Gagal menghubungi server: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .cariBiodataAsesorByNia(queryNia);
+  } else {
+    // Fallback jika dijalankan lokal tanpa backend
+    const localFound = (DB_ASESOR_STATE.asesors || []).find(function (a) {
+      return String(a.nia || '').replace(/\s+/g, '').trim().toLowerCase() === queryNia.toLowerCase();
+    });
+    if (localFound) {
+      onLookupResult({ success: true, asesor: localFound });
+    } else {
+      onLookupResult({ success: false, message: 'NIA "' + queryNia + '" tidak ditemukan pada cache lokal.' });
+    }
+  }
+}
+
+function submitPublicBiodataAsesor(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const getV = function (id) {
+    const el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : '';
+  };
+
+  const payload = {
+    nia: getV('pubBioNia'),
+    nama: getV('pubBioNama'),
+    noHp: getV('pubBioHp').replace(/['"`’“”«»]/g, '').trim(),
+    email: getV('pubBioEmail'),
+    jenisKelamin: getV('pubBioJk'),
+    ttl: getV('pubBioTtl'),
+    agama: getV('pubBioAgama'),
+    kabupaten: getV('pubBioKab'),
+    instansi: getV('pubBioInstansi'),
+    alamat: getV('pubBioAlamat'),
+    pendidikan: getV('pubBioPendidikan'),
+    prodi: getV('pubBioProdi'),
+    kampus: getV('pubBioKampus'),
+    bidangKeahlian: getV('pubBioKeahlian'),
+    jenjang: getV('pubBioJenjang'),
+    peran: getV('pubBioPeran'),
+    sediaBertugas: getV('pubBioSedia')
+  };
+
+  if (!payload.nia || !payload.nama || !payload.noHp || !payload.kabupaten) {
+    showToast('Mohon lengkapi Nama, Nomor HP/WA, dan Asal Kabupaten/Kota.', true);
+    return;
+  }
+
+  const btn = document.getElementById('btnPubBioSave');
+  if (btn) btn.disabled = true;
+
+  const onSaveDone = function (res) {
+    if (btn) btn.disabled = false;
+    if (res && res.success) {
+      // Sinkronkan cache lokal jika ada
+      const idx = (DB_ASESOR_STATE.asesors || []).findIndex(function (a) {
+        return String(a.nia || '').replace(/\s+/g, '').trim().toLowerCase() === payload.nia.toLowerCase();
+      });
+      if (idx >= 0) {
+        Object.assign(DB_ASESOR_STATE.asesors[idx], payload);
+        try { localStorage.setItem('SIM_ASESOR_DB_ASESOR_CACHE', JSON.stringify(DB_ASESOR_STATE.asesors)); } catch (err) {}
+      }
+      const formWrap = document.getElementById('pubBioFormContainer');
+      const successCard = document.getElementById('pubBioSuccessCard');
+      const successDesc = document.getElementById('pubBioSuccessDesc');
+      if (formWrap) formWrap.style.display = 'none';
+      if (successDesc) {
+        successDesc.innerHTML = 'Biodata <strong>' + escapeHtml(payload.nama) + '</strong> (NIA: <strong>' + escapeHtml(payload.nia) + '</strong>) telah berhasil diperbarui dan otomatis tersinkron ke Sistem Monitoring &amp; Evaluasi BAN-PDM Provinsi NTT.';
+      }
+      if (successCard) {
+        successCard.style.display = 'block';
+        successCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      showToast('Biodata Anda berhasil disimpan dan disinkronkan!');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan pemutakhiran biodata.', true);
+    }
+  };
+
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(onSaveDone)
+      .withFailureHandler(function (err) {
+        if (btn) btn.disabled = false;
+        showToast('Gagal menyimpan ke server: ' + (err && err.message ? err.message : err), true);
+      })
+      .simpanBiodataMandiriAsesor(payload);
+  } else {
+    onSaveDone({ success: true });
+  }
+}
+
+function resetPublicBiodataPage() {
+  const inp = document.getElementById('pubBioSearchNia');
+  if (inp) inp.value = '';
+  setPubBioLookupMsg('', 'info');
+  const formWrap = document.getElementById('pubBioFormContainer');
+  const successCard = document.getElementById('pubBioSuccessCard');
+  if (formWrap) formWrap.style.display = 'none';
+  if (successCard) successCard.style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  populatePublicBiodataLogo();
+  if (document.documentElement.classList.contains('is-public-biodata-mode')) {
+    enterPublicBiodataMode();
+  } else if (typeof google !== 'undefined' && google.script && google.script.url && typeof google.script.url.getLocation === 'function') {
+    google.script.url.getLocation(function (loc) {
+      if (loc && ((loc.parameter && loc.parameter.form === 'biodata') || (loc.hash && String(loc.hash).toLowerCase().indexOf('biodata') !== -1))) {
+        enterPublicBiodataMode();
+      }
+    });
+  }
+});
 
 /**
  * RENDER CETAK LAPORAN RESMI (A4 Landscape)
@@ -8304,10 +8652,10 @@ function renderEtikCatatanLogsTable() {
     const partnerHtml = (c.namaAsesor2 && c.namaAsesor2 !== '-')
       ? '<div style="font-size: 0.69rem; color: #0f766e; margin-top: 2px;">Pasangan Tim: ' + escapeHtml(c.namaAsesor2) + (c.niaAsesor2 && c.niaAsesor2 !== '-' ? ' (' + escapeHtml(c.niaAsesor2) + ')' : '') + '</div>'
       : '';
-    const sekHtml = (c.namaSekolah && c.namaSekolah !== '-')
+    const sekHtml = (c.namaSekolah && c.namaSekolah !== '-' && c.namaSekolah !== '[Catatan Umum Asesor]')
       ? '<div style="font-weight: 700; color: #1e40af;">' + escapeHtml(c.namaSekolah) + '</div>' +
         '<div style="font-size: 0.7rem; color: #64748b;">' + (c.npsnSekolah && c.npsnSekolah !== '-' ? 'NPSN: ' + escapeHtml(c.npsnSekolah) : '-') + (c.kabSekolah && c.kabSekolah !== '-' ? ' &bull; ' + escapeHtml(c.kabSekolah) : '') + '</div>'
-      : '<span style="color: #94a3b8;">-</span>';
+      : '<span style="display:inline-block; padding: 2px 8px; border-radius: 6px; background: #ede9fe; color: #5b21b6; font-weight: 700; font-size: 0.7rem;">Catatan Umum / Personal</span>';
     const buktiMarkup = (c.linkBukti && c.linkBukti !== '-')
       ? '<a href="' + escapeHtml(c.linkBukti) + '" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="padding: 3px 8px; font-size: 0.7rem; text-decoration: none;">Lihat</a>'
       : '<span style="color: #94a3b8; font-size: 0.72rem;">-</span>';
@@ -9641,9 +9989,9 @@ function buildCatatanPdfTableHtml(catLogs) {
   const rows = (!catLogs || catLogs.length === 0)
     ? '<tr><td colspan="6" style="text-align:center; padding: 14px;">Belum ada catatan temuan pembinaan non-poin sesuai filter.</td></tr>'
     : catLogs.map(function (c, idx) {
-      const sekHtml = (c.namaSekolah && c.namaSekolah !== '-')
+      const sekHtml = (c.namaSekolah && c.namaSekolah !== '-' && c.namaSekolah !== '[Catatan Umum Asesor]')
         ? escapeHtml(c.namaSekolah) + (c.npsnSekolah && c.npsnSekolah !== '-' ? '<br><small>NPSN: ' + escapeHtml(c.npsnSekolah) + '</small>' : '') + (c.kabSekolah && c.kabSekolah !== '-' ? '<br><small>' + escapeHtml(c.kabSekolah) + '</small>' : '')
-        : '-';
+        : '<span style="color:#4338ca; font-weight:700;">Catatan Umum / Personal</span>';
       const timHtml = (c.namaAsesor2 && c.namaAsesor2 !== '-')
         ? '<br><small>Pasangan Tim: ' + escapeHtml(c.namaAsesor2) + (c.niaAsesor2 && c.niaAsesor2 !== '-' ? ' (' + escapeHtml(c.niaAsesor2) + ')' : '') + '</small>'
         : '';
@@ -9779,7 +10127,7 @@ function printEtikReportPdf() {
     getOfficialEtikKopHtml('<h3>' + escapeHtml(subTitle) + '</h3>') +
     summaryMeta +
     bodyContentHtml +
-    '<div class="sig"><div class="sig-box">Kupang, ' + new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) + '<br>Ketua BAN-PDM Provinsi NTT,<div class="sig-space"></div><strong>_____________________________</strong></div></div>' +
+    '<div class="sig"><div class="sig-box">Kupang, ' + new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) + '<br>Ketua BAN-PDM Provinsi NTT,<div class="sig-space"></div><strong><u>Dr. Arifin Djenawa, M.Pd</u></strong></div></div>' +
     '<scr' + 'ipt>window.onload = function() { window.print(); };</scr' + 'ipt>' +
     '</body></html>';
 
@@ -9940,8 +10288,11 @@ function renderCatatanHistoryInModal(nia, nama) {
         '</thead>' +
         '<tbody>' +
           list.map(function (c) {
-            const sekTxt = (c.namaSekolah && c.namaSekolah !== '-') ? ('<div><strong>' + escapeHtml(c.namaSekolah) + '</strong>' + (c.npsnSekolah && c.npsnSekolah !== '-' ? ' (' + escapeHtml(c.npsnSekolah) + ')' : '') + '</div>') : '<div>-</div>';
-            const timTxt = (c.namaAsesor2 && c.namaAsesor2 !== '-') ? ('<div style="color:#0f766e;">Asesor 2: ' + escapeHtml(c.namaAsesor2) + '</div>') : '';
+            const isUmum = (!c.namaSekolah || c.namaSekolah === '-' || c.namaSekolah === '[Catatan Umum Asesor]');
+            const sekTxt = !isUmum
+              ? ('<div><strong>' + escapeHtml(c.namaSekolah) + '</strong>' + (c.npsnSekolah && c.npsnSekolah !== '-' ? ' (' + escapeHtml(c.npsnSekolah) + ')' : '') + '</div>')
+              : '<div><span style="display:inline-block; padding: 2px 7px; border-radius: 5px; background: #ede9fe; color: #5b21b6; font-weight: 700; font-size: 0.68rem;">Catatan Umum / Personal</span></div>';
+            const timTxt = (!isUmum && c.namaAsesor2 && c.namaAsesor2 !== '-') ? ('<div style="color:#0f766e;">Asesor 2: ' + escapeHtml(c.namaAsesor2) + '</div>') : '';
             const bLink = (c.linkBukti && c.linkBukti !== '-') ? '<a href="' + escapeHtml(c.linkBukti) + '" target="_blank" rel="noopener noreferrer" style="color:#2563eb; font-weight:700;">Buka</a>' : '-';
             return '<tr style="border-bottom: 1px solid #e2e8f0; background: #ffffff;">' +
               '<td style="padding: 6px 8px; vertical-align: top;"><div style="font-family:monospace; font-weight:700; color:#4338ca;">' + escapeHtml(c.idCatatan) + '</div><div style="color:#64748b;">' + escapeHtml(c.tanggal) + '</div></td>' +
@@ -9961,6 +10312,31 @@ function renderCatatanHistoryInModal(nia, nama) {
     '</div>';
 }
 
+function toggleCatatanJenisMode(modeVal) {
+  const mode = (modeVal === 'UMUM') ? 'UMUM' : 'VISITASI';
+  const elSel = document.getElementById('catatanJenisMode');
+  if (elSel && elSel.value !== mode) elSel.value = mode;
+
+  const boxAsesor2 = document.getElementById('catatanBoxAsesor2');
+  const boxSekolah = document.getElementById('catatanBoxSekolah');
+  const lblUraian = document.getElementById('catatanUraianLabel');
+  const txtUraian = document.getElementById('catatanInputUraian');
+  const chk2 = document.getElementById('catatanApplyToAsesor2');
+
+  if (mode === 'UMUM') {
+    if (boxAsesor2) boxAsesor2.style.display = 'none';
+    if (boxSekolah) boxSekolah.style.display = 'none';
+    if (chk2) chk2.checked = false;
+    if (lblUraian) lblUraian.textContent = '2. Uraian Catatan Umum / Personal Asesor *';
+    if (txtUraian) txtUraian.placeholder = 'Tuliskan catatan bebas apa saja mengenai asesor ini (kinerja, komunikasi, kesediaan, kendala pribadi, dll)...';
+  } else {
+    if (boxAsesor2) boxAsesor2.style.display = '';
+    if (boxSekolah) boxSekolah.style.display = '';
+    if (lblUraian) lblUraian.textContent = '4. Uraian Catatan Temuan *';
+    if (txtUraian) txtUraian.placeholder = 'Tuliskan catatan temuan pembinaan lapangan (tidak mengurangi poin)...';
+  }
+}
+
 function resetCatatanFormFieldsOnly() {
   ETIK_STATE.editingIdCatatan = '';
   ETIK_STATE.pendingCatatanFileBase64 = '';
@@ -9973,6 +10349,8 @@ function resetCatatanFormFieldsOnly() {
   if (elLbl) elLbl.textContent = '1. Tambah Catatan Asesor 1 & Tanggal';
   if (btn) btn.innerHTML = '<span>Simpan Catatan (Non-Poin)</span>';
   if (btnCancel) btnCancel.style.display = 'none';
+
+  toggleCatatanJenisMode('VISITASI');
 
   ['catatanSearchAsesor2', 'catatanInputSekolah', 'catatanInputNpsn', 'catatanInputKabSekolah', 'catatanInputUraian', 'catatanInputLinkBukti'].forEach(function (id) {
     const el = document.getElementById(id);
@@ -10051,8 +10429,11 @@ function openEditCatatanInModal(idCatatan) {
   const elLink = document.getElementById('catatanInputLinkBukti');
   const fLbl = document.getElementById('catatanFilePreviewLabel');
 
+  const isUmumMode = (!rec.namaSekolah || rec.namaSekolah === '-' || rec.namaSekolah === '[Catatan Umum Asesor]') && (!rec.namaAsesor2 || rec.namaAsesor2 === '-');
+  toggleCatatanJenisMode(isUmumMode ? 'UMUM' : 'VISITASI');
+
   if (elTgl) elTgl.value = (rec.tanggal && /^\d{4}-\d{2}-\d{2}/.test(rec.tanggal)) ? String(rec.tanggal).slice(0, 10) : getTodayIsoEtik();
-  if (elSek) elSek.value = (rec.namaSekolah && rec.namaSekolah !== '-') ? rec.namaSekolah : '';
+  if (elSek) elSek.value = (rec.namaSekolah && rec.namaSekolah !== '-' && rec.namaSekolah !== '[Catatan Umum Asesor]') ? rec.namaSekolah : '';
   if (elNpsn) elNpsn.value = (rec.npsnSekolah && rec.npsnSekolah !== '-') ? rec.npsnSekolah : '';
   if (elKabSek) elKabSek.value = (rec.kabSekolah && rec.kabSekolah !== '-') ? rec.kabSekolah : '';
   if (elUraian) elUraian.value = rec.uraianCatatan || '';
@@ -10083,9 +10464,11 @@ function submitCatatanEtik(e) {
   }
 
   const p1 = sel1.value.split('||');
-  const p2 = (sel2 && sel2.value) ? sel2.value.split('||') : ['', '', ''];
+  const modeSel = document.getElementById('catatanJenisMode');
+  const isUmumMode = Boolean(modeSel && modeSel.value === 'UMUM');
+  const p2 = (!isUmumMode && sel2 && sel2.value) ? sel2.value.split('||') : ['', '', ''];
   const isEdit = Boolean(ETIK_STATE.editingIdCatatan);
-  const applyToAsesor2 = Boolean(chk2 && chk2.checked && !isEdit);
+  const applyToAsesor2 = Boolean(!isUmumMode && chk2 && chk2.checked && !isEdit);
 
   if (applyToAsesor2 && (!p2[1] || p2[1] === '-')) {
     showToast('Pilih Asesor 2 terlebih dahulu jika ingin menerapkan catatan ke pasangan tim.', true);
@@ -10098,13 +10481,13 @@ function submitCatatanEtik(e) {
     nia: p1[0] || '-',
     namaAsesor: p1[1] || '-',
     kabupaten: p1[2] || '-',
-    niaAsesor2: p2[0] || '-',
-    namaAsesor2: p2[1] || '-',
-    kabAsesor2: p2[2] || '-',
+    niaAsesor2: isUmumMode ? '-' : (p2[0] || '-'),
+    namaAsesor2: isUmumMode ? '-' : (p2[1] || '-'),
+    kabAsesor2: isUmumMode ? '-' : (p2[2] || '-'),
     applyToAsesor2: applyToAsesor2,
-    npsnSekolah: (npsn && npsn.value.trim()) || '-',
-    namaSekolah: (sek && sek.value.trim()) || '-',
-    kabSekolah: (kabSek && kabSek.value.trim()) || '-',
+    npsnSekolah: isUmumMode ? '-' : ((npsn && npsn.value.trim()) || '-'),
+    namaSekolah: isUmumMode ? '[Catatan Umum Asesor]' : ((sek && sek.value.trim()) || '-'),
+    kabSekolah: isUmumMode ? '-' : ((kabSek && kabSek.value.trim()) || '-'),
     uraianCatatan: uraian.value.trim(),
     linkBukti: (linkInp && linkInp.value.trim()) || '',
     buktiBase64: ETIK_STATE.pendingCatatanFileBase64 || '',
@@ -10348,7 +10731,7 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
       'Kupang, ' + tglSurat + '<br>' +
       'Ketua BAN-PDM Provinsi Nusa Tenggara Timur,' +
       '<div class="ttd-space"></div>' +
-      '<strong><u>_______________________________</u></strong>' +
+      '<strong><u>Dr. Arifin Djenawa, M.Pd</u></strong>' +
     '</div></div>' +
     '<scr' + 'ipt>window.onload = function() { window.print(); };</scr' + 'ipt>' +
     '</body></html>';
