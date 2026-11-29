@@ -6089,7 +6089,8 @@ function handleCatatanFromProfilModal() {
    PORTAL PUBLIK FORMULIR BIODATA MANDIRI ASESOR BERBASIS NIA (v1.2.09)
    ========================================================================== */
 function getShareBiodataUrl() {
-  if (APP_STATE && APP_STATE.isGoogleAppsScript) {
+  const isNativeGasHost = (window.location.hostname || '').indexOf('script.google') !== -1;
+  if (isNativeGasHost) {
     return window.location.href.split('#')[0] + '#biodata';
   }
   const base = window.location.origin + window.location.pathname;
