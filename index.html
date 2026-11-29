@@ -3598,19 +3598,6 @@
               </div>
               <div>
                 <label for="catatanInputNpsn" class="form-label"
-                  style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">NPSN</label>
-                <input type="text" id="catatanInputNpsn" class="form-control" placeholder="Contoh: 5030xxxx">
-              </div>
-              <div>
-                <label for="catatanInputKabSekolah" class="form-label"
-                  style="font-size: 0.73rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.28rem;">Kab/Kota
-                  Sekolah</label>
-                <input type="text" id="catatanInputKabSekolah" class="form-control"
-                  placeholder="Kabupaten / Kota Sekolah">
-              </div>
-            </div>
-          </div>
-
           <div style="margin-bottom: 0.85rem;">
             <label for="catatanInputUraian" id="catatanUraianLabel" class="form-label"
               style="font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.3rem;">4.
@@ -3844,7 +3831,7 @@
           <div class="pub-verified-info">
             <div class="pub-verified-tag">DATA ASESOR DITEMUKAN &amp; TERHUBUNG</div>
             <div class="pub-verified-name" id="pubBioVerifiedNama">-</div>
-            <div class="pub-verified-meta">NIA: <strong id="pubBioVerifiedNia">-</strong> &bull; Kab/Kota: <strong id="pubBioVerifiedKab">-</strong> &bull; Status: <span id="pubBioVerifiedStatus" class="pub-status-chip">Aktif</span></div>
+            <div class="pub-verified-meta">NIA: <strong id="pubBioVerifiedNia">-</strong> &bull; Kab/Kota: <strong id="pubBioVerifiedKab">-</strong> &bull; Status: <span id="pubBioVerifiedStatus" class="pub-status-chip">Aktif</span> &bull; Pembaruan Terakhir: <strong id="pubBioVerifiedUpdated">Belum tercatat</strong></div>
           </div>
         </div>
 
@@ -3984,6 +3971,20 @@
         </div>
         <h2>Terima Kasih! Biodata Berhasil Diperbarui</h2>
         <p id="pubBioSuccessDesc">Data biodata Anda telah tersimpan dan otomatis tersinkron ke Sistem Informasi Monitoring &amp; Evaluasi BAN-PDM Provinsi NTT.</p>
+        <div id="pubBioSuccessMetaBox" class="pub-success-meta-box">
+          <div class="pub-success-meta-row">
+            <span>Waktu Pemutakhiran:</span>
+            <strong id="pubBioSuccessTime">-</strong>
+          </div>
+          <div class="pub-success-meta-row">
+            <span>Log Google Sheets:</span>
+            <strong id="pubBioSuccessLog">Tersimpan otomatis</strong>
+          </div>
+          <div class="pub-success-meta-row">
+            <span>Email Konfirmasi:</span>
+            <strong id="pubBioSuccessEmail">-</strong>
+          </div>
+        </div>
         <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem;">
           <button type="button" class="pub-btn-lookup" onclick="resetPublicBiodataPage()">Cek / Perbarui Data Lainnya</button>
         </div>

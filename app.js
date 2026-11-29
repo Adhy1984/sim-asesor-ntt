@@ -6216,18 +6216,31 @@ function fillPublicBiodataForm(a) {
   setTxt('pubBioVerifiedNama', cleanVal(a.nama) || '-');
   setTxt('pubBioVerifiedNia', cleanVal(a.nia) || '-');
   setTxt('pubBioVerifiedKab', cleanVal(a.kabupaten) || '-');
+  setTxt('pubBioVerifiedUpdated', cleanVal(a.lastUpdated) || 'Belum tercatat');
   const statusChip = document.getElementById('pubBioVerifiedStatus');
   if (statusChip) {
     statusChip.textContent = statusText;
     statusChip.className = 'pub-status-chip ' + (isAktif ? 'aktif' : 'nonaktif');
   }
 
+  let fallbackTempat = cleanVal(a.tempatLahir);
+  let fallbackTgl = cleanVal(a.tanggalLahir);
+  if (!fallbackTempat && !fallbackTgl && cleanVal(a.ttl)) {
+    const ttlParts = cleanVal(a.ttl).split(',');
+    if (ttlParts.length >= 2) {
+      fallbackTempat = ttlParts[0].trim();
+      fallbackTgl = ttlParts.slice(1).join(',').trim();
+    } else {
+      fallbackTgl = cleanVal(a.ttl);
+    }
+  }
+
   setV('pubBioNia', cleanVal(a.nia));
   setV('pubBioNama', cleanVal(a.nama));
   setV('pubBioNip', cleanVal(a.nip).replace(/['"`’“”«»]/g, '').trim());
   setV('pubBioKtp', cleanVal(a.noKtp).replace(/['"`’“”«»]/g, '').trim());
-  setV('pubBioTempatLahir', cleanVal(a.tempatLahir));
-  setV('pubBioTanggalLahir', cleanVal(a.tanggalLahir));
+  setV('pubBioTempatLahir', fallbackTempat);
+  setV('pubBioTanggalLahir', fallbackTgl);
   setV('pubBioJk', normalizeJk(a.jenisKelamin));
 
   setV('pubBioKab', cleanVal(a.kabupaten));
@@ -6278,6 +6291,9 @@ function lookupPublicAsesorByNia(e) {
     if (res && res.success && res.asesor) {
       setPubBioLookupMsg('', 'info');
       fillPublicBiodataForm(res.asesor);
+      if (typeof google !== 'undefined' && google.script && google.script.run && res.apiVersion !== 'v1.2.11') {
+        setPubBioLookupMsg('Perhatian Admin: Web App Google Apps Script (code.gs) masih menjalankan versi lama. Harap update code.gs & pilih Deploy -> New version agar seluruh 17 kolom, log sheet, dan email konfirmasi aktif.', 'error');
+      }
     } else {
       const formWrap = document.getElementById('pubBioFormContainer');
       if (formWrap) formWrap.style.display = 'none';
@@ -6352,29 +6368,63 @@ function submitPublicBiodataAsesor(e) {
   const btn = document.getElementById('btnPubBioSave');
   if (btn) btn.disabled = true;
 
+  const formatLocalWita = function () {
+    try {
+      const now = new Date();
+      return now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
+        now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':') + ' WITA';
+    } catch (err) {
+      return new Date().toISOString();
+    }
+  };
+
   const onSaveDone = function (res) {
     if (btn) btn.disabled = false;
+    const isUsingRemoteBackend = (typeof google !== 'undefined' && google.script && google.script.run);
     if (res && res.success) {
+      if (isUsingRemoteBackend && res.apiVersion !== 'v1.2.11') {
+        showToast('PERHATIAN ADMIN: Google Apps Script (code.gs) masih versi lama! Harap update code.gs & Deploy -> New version agar semua 17 kolom tersimpan permanen.', true);
+        setPubBioLookupMsg('Backend Google Apps Script belum di-update ke v1.2.11, sehingga kolom baru & log belum tersimpan permanen ke Google Sheets.', 'error');
+        return;
+      }
+
+      const savedData = res.asesor ? Object.assign({}, payload, res.asesor) : Object.assign({}, payload);
+      const savedTime = res.savedAt || (savedData.lastUpdated) || formatLocalWita();
+      savedData.lastUpdated = savedTime;
+
       // Sinkronkan cache lokal jika ada
       const idx = (DB_ASESOR_STATE.asesors || []).findIndex(function (a) {
         return String(a.nia || '').replace(/\s+/g, '').trim().toLowerCase() === payload.nia.toLowerCase();
       });
       if (idx >= 0) {
-        Object.assign(DB_ASESOR_STATE.asesors[idx], payload);
+        Object.assign(DB_ASESOR_STATE.asesors[idx], savedData);
         try { localStorage.setItem('SIM_ASESOR_DB_ASESOR_CACHE', JSON.stringify(DB_ASESOR_STATE.asesors)); } catch (err) {}
       }
+
       const formWrap = document.getElementById('pubBioFormContainer');
       const successCard = document.getElementById('pubBioSuccessCard');
       const successDesc = document.getElementById('pubBioSuccessDesc');
+      const successTime = document.getElementById('pubBioSuccessTime');
+      const successLog = document.getElementById('pubBioSuccessLog');
+      const successEmail = document.getElementById('pubBioSuccessEmail');
+
       if (formWrap) formWrap.style.display = 'none';
       if (successDesc) {
         successDesc.innerHTML = 'Biodata <strong>' + escapeHtml(payload.nama) + '</strong> (NIA: <strong>' + escapeHtml(payload.nia) + '</strong>) telah berhasil diperbarui dan otomatis tersinkron ke Sistem Monitoring &amp; Evaluasi BAN-PDM Provinsi NTT.';
       }
+      if (successTime) successTime.textContent = savedTime;
+      if (successLog) {
+        successLog.textContent = res.logSaved ? 'Tersimpan otomatis di sheet LogBiodataAsesor' : 'Tercatat di log sistem';
+      }
+      if (successEmail) {
+        successEmail.textContent = res.emailStatus || (payload.emailPribadi ? ('Terkirim ke ' + payload.emailPribadi) : 'Tidak dikirim (Email Pribadi kosong)');
+      }
+
       if (successCard) {
         successCard.style.display = 'block';
         successCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      showToast('Biodata Anda berhasil disimpan dan disinkronkan!');
+      showToast('Biodata berhasil disimpan pada ' + savedTime + '!');
     } else {
       showToast((res && res.message) ? res.message : 'Gagal menyimpan pemutakhiran biodata.', true);
     }
@@ -6389,13 +6439,16 @@ function submitPublicBiodataAsesor(e) {
       })
       .simpanBiodataMandiriAsesor(payload);
   } else {
-    onSaveDone({ success: true });
+    onSaveDone({ success: true, apiVersion: 'v1.2.11', savedAt: formatLocalWita(), logSaved: true, emailStatus: payload.emailPribadi ? 'Simulasi lokal' : 'Email kosong' });
   }
 }
 
 function resetPublicBiodataPage() {
   const inp = document.getElementById('pubBioSearchNia');
-  if (inp) inp.value = '';
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
   setPubBioLookupMsg('', 'info');
   const formWrap = document.getElementById('pubBioFormContainer');
   const successCard = document.getElementById('pubBioSuccessCard');

@@ -6766,6 +6766,36 @@ html.is-public-biodata-mode body {
   stroke-width: 2.5;
 }
 
+.pub-success-meta-box {
+  max-width: 540px;
+  margin: 1rem auto 0;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 0.85rem 1.1rem;
+  text-align: left;
+  font-size: 0.82rem;
+}
+
+.pub-success-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.32rem 0;
+  border-bottom: 1px dashed #e2e8f0;
+  color: #475569;
+  flex-wrap: wrap;
+}
+
+.pub-success-meta-row:last-child {
+  border-bottom: none;
+}
+
+.pub-success-meta-row strong {
+  color: #0f172a;
+}
+
 .pub-bio-footer {
   text-align: center;
   font-size: 0.78rem;
