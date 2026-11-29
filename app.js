@@ -6244,7 +6244,67 @@ function fillPublicBiodataForm(a) {
   setV('pubBioTanggalLahir', fallbackTgl);
   setV('pubBioJk', normalizeJk(a.jenisKelamin));
 
-  setV('pubBioKab', cleanVal(a.kabupaten));
+  const setNttKabSelectValue = function (selectId, rawVal) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const rawStr = cleanVal(rawVal);
+    if (!rawStr) {
+      sel.value = '';
+      return;
+    }
+    const upper = rawStr.toUpperCase().replace(/\s+/g, ' ').trim();
+    const norm = upper
+      .replace(/^KABUPATEN\s+/, '')
+      .replace(/^KAB\.?\s+/, '')
+      .trim();
+
+    let matchedVal = '';
+    if (upper === 'KOTA KUPANG') {
+      matchedVal = 'KOTA KUPANG';
+    } else if (norm === 'TTS') {
+      matchedVal = 'KABUPATEN TIMOR TENGAH SELATAN';
+    } else if (norm === 'TTU') {
+      matchedVal = 'KABUPATEN TIMOR TENGAH UTARA';
+    } else if (norm === 'FLOTIM') {
+      matchedVal = 'KABUPATEN FLORES TIMUR';
+    } else if (norm === 'MABAR') {
+      matchedVal = 'KABUPATEN MANGGARAI BARAT';
+    } else if (norm === 'MATIM') {
+      matchedVal = 'KABUPATEN MANGGARAI TIMUR';
+    } else if (norm === 'SBD') {
+      matchedVal = 'KABUPATEN SUMBA BARAT DAYA';
+    } else if (norm === 'KUPANG' || upper === 'KABUPATEN KUPANG' || upper === 'KAB. KUPANG') {
+      matchedVal = 'KABUPATEN KUPANG';
+    }
+
+    if (!matchedVal) {
+      for (let i = 0; i < sel.options.length; i++) {
+        const optVal = String(sel.options[i].value || '').toUpperCase().trim();
+        if (!optVal) continue;
+        const optCore = optVal.replace(/^KABUPATEN\s+/, '').replace(/^KOTA\s+/, '').trim();
+        if (optVal === upper || optCore === norm) {
+          matchedVal = sel.options[i].value;
+          break;
+        }
+      }
+    }
+
+    if (matchedVal) {
+      sel.value = matchedVal;
+    } else {
+      const customOpt = Array.from(sel.options).find(function (o) { return o.value === rawStr; });
+      if (!customOpt) {
+        const opt = document.createElement('option');
+        opt.value = rawStr;
+        opt.textContent = rawStr;
+        opt.setAttribute('data-custom-kab', 'true');
+        sel.appendChild(opt);
+      }
+      sel.value = rawStr;
+    }
+  };
+
+  setNttKabSelectValue('pubBioKab', a.kabupaten);
   setV('pubBioInstansi', cleanVal(a.unitKerja || a.instansi));
   setV('pubBioJabatan', cleanVal(a.jabatan || a.peran));
   setV('pubBioPangkat', cleanVal(a.pangkat));
