@@ -10250,7 +10250,7 @@ function printEtikReportPdf() {
     }).join('');
 
   let bodyContentHtml = '';
-  let subTitle = 'Laporan Resmi Monitoring Kode Etik, Sanksi SP &amp; Skorsing Asesor (Pedoman BAN-PDM 2025)';
+  let subTitle = 'Laporan Resmi Monitoring Kode Etik, Sanksi SP dan Skorsing Asesor (Pedoman BAN-PDM 2025)';
   let summaryMeta = '';
 
   if (isCatatanOnlyMode) {
@@ -10271,12 +10271,6 @@ function printEtikReportPdf() {
     }
   }
 
-  const win = window.open('', '_blank', 'width=1024,height=720');
-  if (!win) {
-    showToast('Izinkan popup browser untuk mencetak laporan PDF.', true);
-    return;
-  }
-
   const docHtml = '<!DOCTYPE html><html><head><title>Laporan Kode Etik & Sanksi BAN-PDM NTT</title>' +
     '<style>' +
     'body { font-family: Arial, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }' +
@@ -10285,21 +10279,71 @@ function printEtikReportPdf() {
     'table { width: 100%; border-collapse: collapse; margin-top: 10px; }' +
     'th, td { border: 1px solid #334155; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 11px; }' +
     'th { background: #1e293b; color: #ffffff; text-align: center; }' +
-    '.sig { margin-top: 28px; display: flex; justify-content: flex-end; }' +
+    '.doc-footer-row { margin-top: 28px; display: flex; justify-content: space-between; align-items: flex-end; }' +
+    '.doc-footer-web { text-align: left; font-size: 9.5pt; color: #334155; line-height: 1.45; }' +
     '.sig-box { width: 260px; text-align: left; }' +
     '.sig-space { height: 75px; }' +
-    '@media print { @page { size: A4 landscape; margin: 14mm; } }' +
+    '@media print { @page { size: A4 landscape; margin: 14mm; } .doc-footer-row { display: flex !important; justify-content: space-between !important; align-items: flex-end !important; } }' +
     '</style></head><body>' +
     getOfficialEtikKopHtml('<h3>' + escapeHtml(subTitle) + '</h3>') +
     summaryMeta +
     bodyContentHtml +
-    '<div class="sig"><div class="sig-box">Kupang, ' + new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) + '<br>Ketua BAN-PDM Provinsi NTT,<div class="sig-space"></div><strong><u>Dr. Arifin Djenawa, M.Pd</u></strong></div></div>' +
-    '<scr' + 'ipt>window.onload = function() { window.print(); };</scr' + 'ipt>' +
+    '<div class="doc-footer-row">' +
+      '<div class="doc-footer-web">' +
+        '<div style="font-weight:bold;color:#1e293b;">SIM-ASESOR BAN-PDM PROVINSI NTT</div>' +
+        '<div>Sistem Monitoring &amp; Evaluasi Penilaian Asesor Akreditasi</div>' +
+        '<div style="margin-top:3px;">Laman Web Resmi: <span style="font-weight:bold;color:#1d4ed8;">https://simasesorntt.online</span> &bull; Email: ntt@ban-pdm.id</div>' +
+      '</div>' +
+      '<div class="sig-box">Kupang, ' + new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) + '<br>Ketua BAN-PDM Provinsi NTT,<div class="sig-space"></div><strong><u>Dr. Arifin Djenawa, M.Pd</u></strong></div>' +
+    '</div>' +
+    '<scr' + 'ipt>' +
+    'try { if (window.history && window.history.replaceState) { window.history.replaceState(null, "", "https://simasesorntt.online"); } } catch(e){}' +
+    'window.onload = function() { if (window.self === window.top) { window.print(); } };' +
+    '</scr' + 'ipt>' +
     '</body></html>';
 
-  win.document.open();
-  win.document.write(docHtml);
-  win.document.close();
+  let printFrame = document.getElementById('etikReportPrintFrame');
+  if (printFrame) {
+    try { printFrame.remove(); } catch (err) {}
+  }
+  printFrame = document.createElement('iframe');
+  printFrame.id = 'etikReportPrintFrame';
+  printFrame.style.position = 'fixed';
+  printFrame.style.right = '0';
+  printFrame.style.bottom = '0';
+  printFrame.style.width = '0';
+  printFrame.style.height = '0';
+  printFrame.style.border = '0';
+  document.body.appendChild(printFrame);
+
+  try {
+    const fWin = printFrame.contentWindow || printFrame;
+    const fDoc = fWin.document || printFrame.contentDocument;
+    fDoc.open();
+    fDoc.write(docHtml);
+    fDoc.close();
+    setTimeout(function () {
+      try {
+        fWin.focus();
+        fWin.print();
+      } catch (printErr) {
+        fallbackPopupPrint(docHtml);
+      }
+    }, 350);
+  } catch (frameErr) {
+    fallbackPopupPrint(docHtml);
+  }
+
+  function fallbackPopupPrint(htmlContent) {
+    const win = window.open('', '_blank', 'width=1024,height=720');
+    if (!win) {
+      showToast('Izinkan popup browser untuk mencetak laporan PDF.', true);
+      return;
+    }
+    win.document.open();
+    win.document.write(htmlContent);
+    win.document.close();
+  }
 }
 
 /* ==========================================================================
