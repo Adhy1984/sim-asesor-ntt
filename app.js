@@ -6535,7 +6535,6 @@ function submitPublicBiodataAsesor(e) {
       const successCard = document.getElementById('pubBioSuccessCard');
       const successDesc = document.getElementById('pubBioSuccessDesc');
       const successTime = document.getElementById('pubBioSuccessTime');
-      const successLog = document.getElementById('pubBioSuccessLog');
       const successEmail = document.getElementById('pubBioSuccessEmail');
 
       if (formWrap) formWrap.style.display = 'none';
@@ -6543,9 +6542,6 @@ function submitPublicBiodataAsesor(e) {
         successDesc.innerHTML = 'Biodata <strong>' + escapeHtml(payload.nama) + '</strong> (NIA: <strong>' + escapeHtml(payload.nia) + '</strong>) telah berhasil diperbarui dan otomatis tersinkron ke Sistem Monitoring &amp; Evaluasi BAN-PDM Provinsi NTT.';
       }
       if (successTime) successTime.textContent = savedTime;
-      if (successLog) {
-        successLog.textContent = res.logSaved ? 'Tersimpan otomatis di sheet LogBiodataAsesor' : 'Tercatat di log sistem';
-      }
       if (successEmail) {
         successEmail.textContent = res.emailStatus || (payload.emailPribadi ? ('Terkirim ke ' + payload.emailPribadi) : 'Tidak dikirim (Email Pribadi kosong)');
       }
