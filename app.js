@@ -1361,6 +1361,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initAntiInspectProtection();
   initAppDate();
   initMobileDrawerLogo();
+  if (typeof initDesktopSidebar === 'function') initDesktopSidebar();
   initOpenInNewTabOnButtons();
   initSessionIdleManager();
   initGoogleSignIn();
@@ -7685,7 +7686,7 @@ function exportPenugasanToCsv() {
 }
 
 /**
- * Inisialisasi Logo BAN PDM pada Mobile Drawer (Sinkronisasi Otomatis)
+ * Inisialisasi Logo BAN PDM pada Mobile Drawer & Sidebar Kiri Desktop (Sinkronisasi Otomatis)
  */
 function initMobileDrawerLogo() {
   const desktopLogo = document.querySelector('.top-header .brand-icon-box img');
@@ -7694,6 +7695,43 @@ function initMobileDrawerLogo() {
     const clone = desktopLogo.cloneNode(true);
     drawerLogoBox.appendChild(clone);
   }
+  const sidebarLogoBox = document.getElementById('desktopSidebarLogoBox');
+  if (desktopLogo && sidebarLogoBox && !sidebarLogoBox.hasChildNodes()) {
+    const sidebarClone = desktopLogo.cloneNode(true);
+    sidebarLogoBox.appendChild(sidebarClone);
+  }
+}
+
+/**
+ * Inisialisasi & Kontrol Sematan (Pin) Sidebar Kiri Desktop (v1.2.22 Opsi 2)
+ */
+function initDesktopSidebar() {
+  initMobileDrawerLogo();
+  try {
+    const isPinned = localStorage.getItem('SIM_ASESOR_SIDEBAR_PINNED') === 'true';
+    applySidebarPinState(isPinned);
+  } catch (e) { }
+}
+
+function applySidebarPinState(isPinned) {
+  if (isPinned) {
+    document.body.classList.add('sidebar-pinned');
+  } else {
+    document.body.classList.remove('sidebar-pinned');
+  }
+  const pinBtn = document.getElementById('btnSidebarPin');
+  const pinLabel = document.getElementById('sidebarPinLabel');
+  if (pinBtn) pinBtn.setAttribute('aria-pressed', isPinned ? 'true' : 'false');
+  if (pinLabel) pinLabel.textContent = isPinned ? 'Lepas Sematan' : 'Sematkan Menu';
+}
+
+function toggleSidebarPin(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const nextPinned = !document.body.classList.contains('sidebar-pinned');
+  applySidebarPinState(nextPinned);
+  try {
+    localStorage.setItem('SIM_ASESOR_SIDEBAR_PINNED', nextPinned ? 'true' : 'false');
+  } catch (err) { }
 }
 
 /**
@@ -7884,7 +7922,7 @@ function switchTab(tabKey, e) {
   const allTabs = document.querySelectorAll('.tab-content');
   allTabs.forEach(function (tab) { tab.classList.remove('active'); });
 
-  const allNavBtns = document.querySelectorAll('.nav-tab-btn, .mobile-nav-btn, .nav-dropdown-item');
+  const allNavBtns = document.querySelectorAll('.nav-tab-btn, .mobile-nav-btn, .nav-dropdown-item, .sidebar-nav-item');
   allNavBtns.forEach(function (btn) { btn.classList.remove('active'); });
 
   const targetTab = document.getElementById('tab-' + tabKey);
