@@ -10458,6 +10458,51 @@ function getOfficialEtikKopHtml(docSubTitleHtml) {
   (docSubTitleHtml ? '<div class="kop-doc-title">' + docSubTitleHtml + '</div>' : '');
 }
 
+function printHtmlViaIsolatedFrame(frameId, htmlContent, popupWidth, popupHeight, popupErrMsg) {
+  let printFrame = document.getElementById(frameId);
+  if (printFrame) {
+    try { printFrame.remove(); } catch (err) {}
+  }
+  printFrame = document.createElement('iframe');
+  printFrame.id = frameId;
+  printFrame.style.position = 'fixed';
+  printFrame.style.right = '0';
+  printFrame.style.bottom = '0';
+  printFrame.style.width = '0';
+  printFrame.style.height = '0';
+  printFrame.style.border = '0';
+  document.body.appendChild(printFrame);
+
+  const fallbackPopup = function () {
+    const win = window.open('', '_blank', 'width=' + (popupWidth || 1024) + ',height=' + (popupHeight || 720));
+    if (!win) {
+      showToast(popupErrMsg || 'Izinkan popup browser untuk mencetak dokumen.', true);
+      return;
+    }
+    win.document.open();
+    win.document.write(htmlContent);
+    win.document.close();
+  };
+
+  try {
+    const fWin = printFrame.contentWindow || printFrame;
+    const fDoc = fWin.document || printFrame.contentDocument;
+    fDoc.open();
+    fDoc.write(htmlContent);
+    fDoc.close();
+    setTimeout(function () {
+      try {
+        fWin.focus();
+        fWin.print();
+      } catch (printErr) {
+        fallbackPopup();
+      }
+    }, 350);
+  } catch (frameErr) {
+    fallbackPopup();
+  }
+}
+
 function printEtikReportPdf() {
   const flt = getEtikLogFilterValues();
   const evalMode = flt.fTahun ? flt.fTahun : getEtikMonitorEvalMode();
@@ -10546,48 +10591,7 @@ function printEtikReportPdf() {
     '</scr' + 'ipt>' +
     '</body></html>';
 
-  let printFrame = document.getElementById('etikReportPrintFrame');
-  if (printFrame) {
-    try { printFrame.remove(); } catch (err) {}
-  }
-  printFrame = document.createElement('iframe');
-  printFrame.id = 'etikReportPrintFrame';
-  printFrame.style.position = 'fixed';
-  printFrame.style.right = '0';
-  printFrame.style.bottom = '0';
-  printFrame.style.width = '0';
-  printFrame.style.height = '0';
-  printFrame.style.border = '0';
-  document.body.appendChild(printFrame);
-
-  try {
-    const fWin = printFrame.contentWindow || printFrame;
-    const fDoc = fWin.document || printFrame.contentDocument;
-    fDoc.open();
-    fDoc.write(docHtml);
-    fDoc.close();
-    setTimeout(function () {
-      try {
-        fWin.focus();
-        fWin.print();
-      } catch (printErr) {
-        fallbackPopupPrint(docHtml);
-      }
-    }, 350);
-  } catch (frameErr) {
-    fallbackPopupPrint(docHtml);
-  }
-
-  function fallbackPopupPrint(htmlContent) {
-    const win = window.open('', '_blank', 'width=1024,height=720');
-    if (!win) {
-      showToast('Izinkan popup browser untuk mencetak laporan PDF.', true);
-      return;
-    }
-    win.document.open();
-    win.document.write(htmlContent);
-    win.document.close();
-  }
+  printHtmlViaIsolatedFrame('etikReportPrintFrame', docHtml, 1024, 720, 'Izinkan popup browser untuk mencetak laporan PDF.');
 }
 
 /* ==========================================================================
@@ -11134,28 +11138,36 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
     ? (escapeHtml(targetLog.namaAsesor2) + (targetLog.niaAsesor2 && targetLog.niaAsesor2 !== '-' ? ' (NIA: ' + escapeHtml(targetLog.niaAsesor2) + ')' : ''))
     : '-';
 
-  const win = window.open('', '_blank', 'width=880,height=920');
-  if (!win) {
-    showToast('Izinkan popup browser untuk mencetak Surat Peringatan (SP).', true);
-    return;
-  }
-
   const spHtml = '<!DOCTYPE html><html><head><title>' + escapeHtml(targetLog.noSuratSp || 'Surat_Peringatan') + ' - ' + escapeHtml(targetLog.namaAsesor) + '</title>' +
     '<style>' +
-      'body { font-family: "Times New Roman", Times, serif; color: #0f172a; margin: 24px 36px; font-size: 12pt; line-height: 1.5; }' +
+      'body { font-family: "Times New Roman", Times, serif; color: #0f172a; margin: 14mm 16mm; font-size: 10.5pt; line-height: 1.4; }' +
       getOfficialEtikKopCss() +
-      '.judul { text-align: center; margin: 16px 0 18px; }' +
-      '.judul h3 { margin: 0; font-size: 12.5pt; text-decoration: underline; font-weight: bold; }' +
-      '.judul .nomor { margin-top: 4px; font-size: 11pt; font-weight: bold; }' +
-      'table.meta { width: 100%; border-collapse: collapse; margin: 10px 0 14px; }' +
-      'table.meta td { padding: 3px 6px; vertical-align: top; }' +
-      'table.detail { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 10.8pt; }' +
-      'table.detail th, table.detail td { border: 1px solid #334155; padding: 7px 9px; text-align: left; vertical-align: top; }' +
-      'table.detail th { background: #f1f5f9; width: 32%; font-weight: bold; }' +
-      '.ttd-wrap { margin-top: 34px; display: flex; justify-content: flex-end; }' +
-      '.ttd-box { width: 290px; text-align: left; }' +
-      '.ttd-space { height: 78px; }' +
-      '@media print { @page { size: A4 portrait; margin: 18mm 20mm; } }' +
+      '.kop-surat-resmi { gap: 12px !important; padding-bottom: 8px !important; margin-bottom: 10px !important; border-bottom: 3px double #0f172a !important; }' +
+      '.kop-logo-box { width: 84px !important; height: 64px !important; }' +
+      '.kop-t1 { font-size: 13pt !important; line-height: 1.15 !important; letter-spacing: 0.1px !important; }' +
+      '.kop-t2 { font-size: 7.2pt !important; line-height: 1.2 !important; letter-spacing: 0.1px !important; margin: 2px 0 !important; }' +
+      '.kop-t3 { font-size: 13.5pt !important; line-height: 1.15 !important; letter-spacing: 0.1px !important; }' +
+      '.kop-a1, .kop-a2 { font-size: 7.9pt !important; line-height: 1.3 !important; }' +
+      '.judul { text-align: center; margin: 10px 0 12px; }' +
+      '.judul h3 { margin: 0; font-size: 11.5pt; text-decoration: underline; font-weight: bold; letter-spacing: 0.2px; }' +
+      '.judul .nomor { margin-top: 3px; font-size: 10pt; font-weight: bold; }' +
+      'p { margin: 6px 0 8px; text-align: justify; }' +
+      'table.meta { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10pt; }' +
+      'table.meta td { padding: 2px 4px; vertical-align: top; }' +
+      'table.detail { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 9.5pt; line-height: 1.35; }' +
+      'table.detail tr { break-inside: avoid; page-break-inside: avoid; }' +
+      'table.detail th, table.detail td { border: 1px solid #334155; padding: 5px 8px; text-align: left; vertical-align: top; }' +
+      'table.detail th { background: #f1f5f9; width: 30%; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.sp-footer-row { margin-top: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; break-inside: avoid; page-break-inside: avoid; }' +
+      '.sp-footer-web { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #475569; line-height: 1.4; text-align: left; }' +
+      '.ttd-box { width: 250px; text-align: left; font-size: 10.2pt; line-height: 1.35; flex-shrink: 0; }' +
+      '.ttd-space { height: 56px; }' +
+      '@media print {' +
+        '@page { size: A4 portrait; margin: 13mm 16mm; }' +
+        'body { margin: 0 !important; padding: 0 !important; }' +
+        '.kop-surat-resmi { gap: 12px !important; padding-bottom: 8px !important; margin-bottom: 10px !important; border-bottom: 3px double #0f172a !important; }' +
+        '.sp-footer-row { display: flex !important; justify-content: space-between !important; align-items: flex-end !important; }' +
+      '}' +
     '</style></head><body>' +
     getOfficialEtikKopHtml('') +
     '<div class="judul">' +
@@ -11164,7 +11176,7 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
     '</div>' +
     '<p>Berdasarkan hasil pemantauan, laporan lapangan, serta kajian kepatuhan terhadap <strong>Kode Etik dan Kode Perilaku Asesor BAN-PDM Tahun 2025</strong>, dengan ini Badan Akreditasi Nasional Pendidikan Anak Usia Dini, Pendidikan Dasar, dan Pendidikan Menengah (BAN-PDM) Provinsi Nusa Tenggara Timur menyampaikan teguran/sanksi tertulis kepada:</p>' +
     '<table class="meta">' +
-      '<tr><td style="width:170px;">Nama Lengkap</td><td style="width:14px;">:</td><td><strong>' + escapeHtml(targetLog.namaAsesor || nama) + '</strong></td></tr>' +
+      '<tr><td style="width:155px;">Nama Lengkap</td><td style="width:12px;">:</td><td><strong>' + escapeHtml(targetLog.namaAsesor || nama) + '</strong></td></tr>' +
       '<tr><td>NIA Asesor</td><td>:</td><td>' + escapeHtml(targetLog.nia || nia || '-') + '</td></tr>' +
       '<tr><td>Asal Kab / Kota</td><td>:</td><td>' + escapeHtml(kabKota) + '</td></tr>' +
       '<tr><td>Sisa Saldo Poin Etik</td><td>:</td><td><strong>' + sum.sisaPoin + ' / 90 Poin</strong> (' + escapeHtml(sum.statusLabel) + ')</td></tr>' +
@@ -11181,16 +11193,23 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
       '<tr><th>Masa Berlaku Sanksi</th><td><strong>' + escapeHtml(targetLog.masaSkorsing || '-') + '</strong></td></tr>' +
     '</table>' +
     '<p>Demikian Surat Peringatan / Pemberitahuan Sanksi ini diterbitkan untuk menjadi perhatian dan dilaksanakan sebagaimana mestinya sesuai Pedoman Kode Etik Asesor BAN-PDM yang berlaku. Apabila di kemudian hari terjadi pengulangan pelanggaran, maka akan dikenakan eskalasi sanksi yang lebih berat sesuai ketentuan peraturan organisasi.</p>' +
-    '<div class="ttd-wrap"><div class="ttd-box">' +
-      'Kupang, ' + tglSurat + '<br>' +
-      'Ketua BAN-PDM Provinsi Nusa Tenggara Timur,' +
-      '<div class="ttd-space"></div>' +
-      '<strong><u>Dr. Arifin Djenawa, M.Pd</u></strong>' +
-    '</div></div>' +
-    '<scr' + 'ipt>window.onload = function() { window.print(); };</scr' + 'ipt>' +
+    '<div class="sp-footer-row">' +
+      '<div class="sp-footer-web">' +
+        '<div style="font-weight:bold;color:#1e293b;">SIM-ASESOR BAN-PDM PROVINSI NTT</div>' +
+        '<div>Laman Web Resmi: <span style="font-weight:bold;color:#1d4ed8;">https://simasesorntt.online</span></div>' +
+      '</div>' +
+      '<div class="ttd-box">' +
+        'Kupang, ' + tglSurat + '<br>' +
+        'Ketua BAN-PDM Provinsi Nusa Tenggara Timur,' +
+        '<div class="ttd-space"></div>' +
+        '<strong><u>Dr. Arifin Djenawa, M.Pd</u></strong>' +
+      '</div>' +
+    '</div>' +
+    '<scr' + 'ipt>' +
+      'try { if (window.history && window.history.replaceState) { window.history.replaceState(null, "", "https://simasesorntt.online"); } } catch(e){}' +
+      'window.onload = function() { if (window.self === window.top) { window.print(); } };' +
+    '</scr' + 'ipt>' +
     '</body></html>';
 
-  win.document.open();
-  win.document.write(spHtml);
-  win.document.close();
+  printHtmlViaIsolatedFrame('etikSpPrintFrame', spHtml, 880, 920, 'Izinkan popup browser untuk mencetak Surat Peringatan (SP).');
 }
