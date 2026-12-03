@@ -2936,10 +2936,12 @@ function renderDashboardTable(items) {
       '<td>' +
       '<div class="asesor-pill-name">' + item.namaAsesor1 + '</div>' +
       '<div class="asesor-pill-sub">NIA: ' + item.nia1 + ' (' + item.kabAsesor1 + ')</div>' +
+      ((typeof getEtikCrossMenuBadgeHtml === 'function') ? getEtikCrossMenuBadgeHtml(item.nia1, item.namaAsesor1) : '') +
       '</td>' +
       '<td>' +
       '<div class="asesor-pill-name">' + item.namaAsesor2 + '</div>' +
       '<div class="asesor-pill-sub">NIA: ' + item.nia2 + ' (' + item.kabAsesor2 + ')</div>' +
+      ((typeof getEtikCrossMenuBadgeHtml === 'function') ? getEtikCrossMenuBadgeHtml(item.nia2, item.namaAsesor2) : '') +
       '</td>' +
       '<td>' + createStatusBadge(item, 'status1', item.status1) + '</td>' +
       '<td>' + createStatusBadge(item, 'status2', item.status2) + '</td>' +
@@ -3042,11 +3044,13 @@ function renderFullTable() {
       '<td>' +
       '<div class="asesor-pill-name">' + item.namaAsesor1 + '</div>' +
       '<div class="asesor-pill-sub">NIA: ' + item.nia1 + '</div>' +
+      ((typeof getEtikCrossMenuBadgeHtml === 'function') ? getEtikCrossMenuBadgeHtml(item.nia1, item.namaAsesor1) : '') +
       '</td>' +
       '<td>' + item.kabAsesor1 + '</td>' +
       '<td>' +
       '<div class="asesor-pill-name">' + item.namaAsesor2 + '</div>' +
       '<div class="asesor-pill-sub">NIA: ' + item.nia2 + '</div>' +
+      ((typeof getEtikCrossMenuBadgeHtml === 'function') ? getEtikCrossMenuBadgeHtml(item.nia2, item.namaAsesor2) : '') +
       '</td>' +
       '<td>' + item.kabAsesor2 + '</td>' +
       '<td>' + createStatusBadge(item, 'status1', item.status1) + '</td>' +
@@ -5221,12 +5225,13 @@ function renderDbAsesorTablePage() {
         kinerjaBadge = '<span style="font-size: 0.68rem; font-weight: 500; color: #64748b; display: block; margin-top: 2px;">Tidak Bertugas (0% Kinerja)</span>';
       }
 
-      // Lencana Poin Kode Etik BAN-PDM 2025 terintegrasi (v1.2.00)
+      // Lencana Poin Kode Etik BAN-PDM 2025 terintegrasi (v1.2.00 + v1.2.17 Tanda Sanksi)
       let etikPillMarkup = '';
       if (typeof getAsesorEthicsSummary === 'function') {
         const etikSum = getAsesorEthicsSummary(item.nia, item.nama);
+        const crossAlert = (typeof getEtikCrossMenuBadgeHtml === 'function') ? getEtikCrossMenuBadgeHtml(item.nia, item.nama) : '';
         etikPillMarkup = '<div><button type="button" class="etik-point-pill ' + etikSum.pillClass + '" data-nia="' + escapeHtml(item.nia || '') + '" data-nama="' + escapeHtml(item.nama || '') + '" onclick="handleEtikBadgeClick(this)" title="Status Kode Etik: ' + escapeHtml(etikSum.statusLabel) + ' (Klik lihat riwayat)">' +
-          'Poin Etik: ' + etikSum.sisaPoin + '/90</button></div>';
+          'Poin Etik: ' + etikSum.sisaPoin + '/90</button></div>' + crossAlert;
       }
 
       return '<tr style="border-bottom: 1px solid #e2e8f0;">' +
@@ -8398,6 +8403,230 @@ function getAsesorEthicsSummary(nia, nama, evalContext) {
   };
 }
 
+/**
+ * Helper Tanda & Peringatan Status Sanksi Aktif vs Selesai Sanksi (v1.2.17)
+ */
+function diffDaysIsoEtik(fromIso, toIso) {
+  const m1 = String(fromIso || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const m2 = String(toIso || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m1 || !m2) return null;
+  const t1 = Date.UTC(parseInt(m1[1], 10), parseInt(m1[2], 10) - 1, parseInt(m1[3], 10));
+  const t2 = Date.UTC(parseInt(m2[1], 10), parseInt(m2[2], 10) - 1, parseInt(m2[3], 10));
+  return Math.round((t2 - t1) / 86400000);
+}
+
+function formatIdShortDateEtik(isoStr) {
+  const m = String(isoStr || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return isoStr || '-';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return parseInt(m[3], 10) + ' ' + months[parseInt(m[2], 10) - 1] + ' ' + m[1];
+}
+
+function getAsesorSanctionAlertInfo(nia, nama, evalContext) {
+  const s = getAsesorEthicsSummary(nia, nama, evalContext || 'ACTIVE');
+  const todayIso = getTodayIsoEtik();
+
+  if (s.statusKey === 'Nonaktif') {
+    return {
+      phase: 'NONAKTIF',
+      label: 'Nonaktif (Berat)',
+      endIso: '',
+      endDateText: 'Permanen',
+      daysRemaining: null,
+      latestSanction: s.latestSanction,
+      summary: s
+    };
+  }
+
+  if (s.statusKey === 'Skorsing' || s.statusKey === 'SP BANP') {
+    let maxEndIso = '';
+    (s.logs || []).forEach(function (l) {
+      const expIso = addOneYearIsoEtik(l.tanggal);
+      if (expIso && (!maxEndIso || expIso > maxEndIso)) {
+        maxEndIso = expIso;
+      }
+    });
+    const daysRem = maxEndIso ? diffDaysIsoEtik(todayIso, maxEndIso) : null;
+    return {
+      phase: s.statusKey === 'Skorsing' ? 'SKORSING' : 'SP',
+      label: s.statusKey === 'Skorsing' ? 'Sedang Skorsing' : 'SP BANP Aktif',
+      endIso: maxEndIso,
+      endDateText: maxEndIso ? formatIdShortDateEtik(maxEndIso) : '-',
+      daysRemaining: daysRem,
+      latestSanction: s.latestSanction,
+      summary: s
+    };
+  }
+
+  if (s.statusKey === 'Aman' && s.recoveredCount > 0) {
+    let lastRecIso = '';
+    let lastSanction = '-';
+    (s.allLogs || []).forEach(function (l) {
+      if (!isEtikLogRecoveredOnDate(l, todayIso)) return;
+      const expIso = addOneYearIsoEtik(l.tanggal);
+      if (expIso && (!lastRecIso || expIso >= lastRecIso)) {
+        lastRecIso = expIso;
+        lastSanction = l.jenisSanksi || l.statusWarna || '-';
+      }
+    });
+    const daysSince = lastRecIso ? diffDaysIsoEtik(lastRecIso, todayIso) : null;
+    return {
+      phase: 'SELESAI',
+      label: 'Selesai Sanksi',
+      endIso: lastRecIso,
+      endDateText: lastRecIso ? formatIdShortDateEtik(lastRecIso) : '-',
+      daysSinceRecovered: daysSince,
+      isRecentRecovered: daysSince !== null && daysSince >= 0 && daysSince <= 30,
+      recoveredCount: s.recoveredCount,
+      lastSanction: lastSanction,
+      summary: s
+    };
+  }
+
+  return {
+    phase: 'BERSIH',
+    label: 'Aman / Aktif',
+    summary: s
+  };
+}
+
+function getEtikCrossMenuBadgeHtml(nia, nama) {
+  const roleStr = String(APP_STATE.currentUserRole || sessionStorage.getItem('SIM_ASESOR_ROLE') || '').toLowerCase();
+  if (roleStr !== 'admin') return '';
+  if (!ETIK_STATE || !Array.isArray(ETIK_STATE.logs) || ETIK_STATE.logs.length === 0) return '';
+
+  const info = getAsesorSanctionAlertInfo(nia, nama, 'ACTIVE');
+  if (!info || info.phase === 'BERSIH') return '';
+
+  let cls = 'etik-mini-alert-done';
+  let text = '';
+  let titleText = '';
+
+  if (info.phase === 'NONAKTIF') {
+    cls = 'etik-mini-alert-nonaktif';
+    text = '⛔ Nonaktif (Berat)';
+    titleText = 'Asesor berstatus Nonaktif (Pelanggaran Berat) - Klik untuk detail riwayat etik';
+  } else if (info.phase === 'SKORSING') {
+    cls = 'etik-mini-alert-skorsing';
+    const remTxt = (info.daysRemaining !== null && info.daysRemaining >= 0) ? (' • Sisa ' + info.daysRemaining + ' hr') : '';
+    text = '⚠️ Skorsing' + remTxt;
+    titleText = 'Sedang menjalani Skorsing s.d. ' + info.endDateText + ' - Klik untuk detail riwayat etik';
+  } else if (info.phase === 'SP') {
+    cls = 'etik-mini-alert-sp';
+    const remTxt = (info.daysRemaining !== null && info.daysRemaining >= 0) ? (' • Sisa ' + info.daysRemaining + ' hr') : '';
+    text = '⚠️ SP Aktif' + remTxt;
+    titleText = 'Surat Peringatan (SP) aktif s.d. ' + info.endDateText + ' - Klik untuk detail riwayat etik';
+  } else if (info.phase === 'SELESAI') {
+    cls = 'etik-mini-alert-done';
+    text = '✅ Selesai Sanksi (Pulih)';
+    titleText = 'Sanksi telah berakhir pada ' + info.endDateText + ' (Poin pulih 90/90) - Klik untuk riwayat';
+  }
+
+  return '<div><button type="button" class="etik-mini-alert ' + cls + '" data-nia="' + escapeHtml(nia || '') + '" data-nama="' + escapeHtml(nama || '') + '" onclick="handleEtikBadgeClick(this)" title="' + escapeHtml(titleText) + '">' + escapeHtml(text) + '</button></div>';
+}
+
+function renderEtikSanctionAlertBanner() {
+  const wrap = document.getElementById('etikSanctionAlertBanner');
+  if (!wrap) return;
+
+  const mapByKey = {};
+  const addCandidate = function (niaVal, namaVal) {
+    const cleanNia = String(niaVal || '').trim();
+    const cleanNama = String(namaVal || '').trim();
+    if (!cleanNama || cleanNama === '-') return;
+    const key = (cleanNia && cleanNia !== '-') ? ('NIA:' + cleanNia.toLowerCase()) : ('NAMA:' + cleanNama.toUpperCase());
+    if (!mapByKey[key]) {
+      mapByKey[key] = { nia: cleanNia || '-', nama: cleanNama };
+    }
+  };
+
+  getAllBaseAsesorsForEtik().forEach(function (a) { addCandidate(a.nia, a.nama); });
+  (ETIK_STATE.logs || []).forEach(function (l) { addCandidate(l.nia, l.namaAsesor); });
+
+  const activeList = [];
+  const doneList = [];
+
+  Object.keys(mapByKey).forEach(function (k) {
+    const c = mapByKey[k];
+    const info = getAsesorSanctionAlertInfo(c.nia, c.nama, 'ACTIVE');
+    if (info.phase === 'NONAKTIF' || info.phase === 'SKORSING' || info.phase === 'SP') {
+      activeList.push({ asesor: c, info: info });
+    } else if (info.phase === 'SELESAI') {
+      doneList.push({ asesor: c, info: info });
+    }
+  });
+
+  if (activeList.length === 0 && doneList.length === 0) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+
+  const orderRank = { NONAKTIF: 1, SKORSING: 2, SP: 3 };
+  activeList.sort(function (a, b) {
+    const rA = orderRank[a.info.phase] || 9;
+    const rB = orderRank[b.info.phase] || 9;
+    if (rA !== rB) return rA - rB;
+    return String(a.asesor.nama || '').localeCompare(String(b.asesor.nama || ''));
+  });
+  doneList.sort(function (a, b) {
+    return String(b.info.endIso || '').localeCompare(String(a.info.endIso || ''));
+  });
+
+  let cardsHtml = '';
+
+  if (activeList.length > 0) {
+    const chips = activeList.map(function (item) {
+      const a = item.asesor;
+      const inf = item.info;
+      const chipCls = inf.phase === 'NONAKTIF' ? 'etik-alert-chip-nonaktif' : (inf.phase === 'SKORSING' ? 'etik-alert-chip-skorsing' : 'etik-alert-chip-sp');
+      const iconTxt = inf.phase === 'NONAKTIF' ? '⛔' : '⚠️';
+      const metaTxt = inf.phase === 'NONAKTIF'
+        ? 'Nonaktif'
+        : ((inf.phase === 'SKORSING' ? 'Skorsing' : 'SP') + (inf.daysRemaining !== null ? (' • Sisa ' + Math.max(0, inf.daysRemaining) + ' hr (s.d. ' + inf.endDateText + ')') : ''));
+      return '<button type="button" class="etik-alert-chip ' + chipCls + '" data-nia="' + escapeHtml(a.nia) + '" data-nama="' + escapeHtml(a.nama) + '" onclick="handleEtikBadgeClick(this)" title="Klik untuk melihat riwayat poin &amp; sanksi">' +
+        '<span>' + iconTxt + ' ' + escapeHtml(a.nama) + '</span>' +
+        '<span class="etik-alert-chip-meta">(' + escapeHtml(metaTxt) + ')</span>' +
+      '</button>';
+    }).join('');
+
+    cardsHtml +=
+      '<div class="etik-alert-card etik-alert-card-active">' +
+        '<div class="etik-alert-head">' +
+          '<div class="etik-alert-title">⚠️ Peringatan: Asesor Sedang Mendapat Sanksi</div>' +
+          '<span class="etik-alert-count">' + activeList.length + ' Asesor Aktif</span>' +
+        '</div>' +
+        '<div style="font-size: 0.72rem; color: #7f1d1d;">Klik nama asesor untuk melihat detail riwayat &amp; masa berlaku sanksi:</div>' +
+        '<div class="etik-alert-chips">' + chips + '</div>' +
+      '</div>';
+  }
+
+  if (doneList.length > 0) {
+    const chipsDone = doneList.map(function (item) {
+      const a = item.asesor;
+      const inf = item.info;
+      const recentTag = inf.isRecentRecovered ? ' • Baru Pulih' : '';
+      return '<button type="button" class="etik-alert-chip etik-alert-chip-done" data-nia="' + escapeHtml(a.nia) + '" data-nama="' + escapeHtml(a.nama) + '" onclick="handleEtikBadgeClick(this)" title="Klik untuk melihat arsip sanksi yang telah selesai">' +
+        '<span>✅ ' + escapeHtml(a.nama) + '</span>' +
+        '<span class="etik-alert-chip-meta">(Selesai: ' + escapeHtml(inf.endDateText) + recentTag + ')</span>' +
+      '</button>';
+    }).join('');
+
+    cardsHtml +=
+      '<div class="etik-alert-card etik-alert-card-done">' +
+        '<div class="etik-alert-head">' +
+          '<div class="etik-alert-title">✅ Pemberitahuan: Asesor Sudah Selesai Sanksi (Pulih)</div>' +
+          '<span class="etik-alert-count">' + doneList.length + ' Asesor Pulih</span>' +
+        '</div>' +
+        '<div style="font-size: 0.72rem; color: #14532d;">Masa sanksi telah berakhir dan saldo poin kembali 90/90 (siap bertugas kembali):</div>' +
+        '<div class="etik-alert-chips">' + chipsDone + '</div>' +
+      '</div>';
+  }
+
+  wrap.innerHTML = cardsHtml;
+  wrap.style.display = 'grid';
+}
+
 function getAllBaseAsesorsForEtik() {
   if (Array.isArray(DB_ASESOR_STATE.asesors) && DB_ASESOR_STATE.asesors.length > 0) {
     return DB_ASESOR_STATE.asesors;
@@ -8430,6 +8659,7 @@ function renderEtikModuleTab() {
 function renderAllEtikViews() {
   populateEtikFilterDropdowns();
   updateEtikKpiCards();
+  renderEtikSanctionAlertBanner();
   renderEtikMonitoringTable();
   renderEtikSkorsingList();
   renderEtikLogsTable();
@@ -8437,6 +8667,12 @@ function renderAllEtikViews() {
   renderEtikAsesiTable();
   if (typeof renderDbAsesorTablePage === 'function') {
     renderDbAsesorTablePage();
+  }
+  if (typeof renderDashboardTable === 'function' && Array.isArray(APP_STATE.currentDashboardItems) && APP_STATE.currentDashboardItems.length > 0) {
+    renderDashboardTable();
+  }
+  if (typeof renderFullTable === 'function' && Array.isArray(APP_STATE.items) && APP_STATE.items.length > 0) {
+    renderFullTable();
   }
 }
 
@@ -8528,6 +8764,9 @@ function renderEtikMonitoringTable() {
     if (fStatus) {
       if (fStatus === 'CATATAN') {
         if (getCatatanForAsesor(a.nia, a.nama).length === 0) return false;
+      } else if (fStatus === 'SELESAI_SANKSI') {
+        const alertInf = getAsesorSanctionAlertInfo(a.nia, a.nama, 'ACTIVE');
+        if (!alertInf || alertInf.phase !== 'SELESAI') return false;
       } else if (sum.statusKey !== fStatus) {
         return false;
       }
@@ -8570,6 +8809,21 @@ function renderEtikMonitoringTable() {
         ? '<button type="button" class="btn-etik-catatan-has" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikCatatanBtnClick(this)" title="Lihat / Tambah Catatan Temuan Asesor Ini"><span class="etik-catatan-dot"></span><span>Ada ' + catCount + ' Catatan</span></button>'
         : '<button type="button" class="btn-etik-catatan-empty" data-nia="' + escapeHtml(a.nia || '') + '" data-nama="' + escapeHtml(a.nama || '') + '" onclick="handleEtikCatatanBtnClick(this)" title="Tulis Catatan Temuan (Tanpa Potong Poin)">+ Catatan</button>';
 
+      const alertInf = getAsesorSanctionAlertInfo(a.nia, a.nama, evalMode === 'ACTIVE' ? 'ACTIVE' : evalMode);
+      let statusSubBadge = '';
+      if (alertInf.phase === 'SKORSING') {
+        const remStr = (alertInf.daysRemaining !== null && alertInf.daysRemaining >= 0) ? (' • Sisa ' + alertInf.daysRemaining + ' hr') : '';
+        statusSubBadge = '<div><span class="etik-status-subbadge etik-subbadge-active">⏳ s.d. ' + escapeHtml(alertInf.endDateText) + escapeHtml(remStr) + '</span></div>';
+      } else if (alertInf.phase === 'SP') {
+        const remStr = (alertInf.daysRemaining !== null && alertInf.daysRemaining >= 0) ? (' • Sisa ' + alertInf.daysRemaining + ' hr') : '';
+        statusSubBadge = '<div><span class="etik-status-subbadge etik-subbadge-sp">⏳ s.d. ' + escapeHtml(alertInf.endDateText) + escapeHtml(remStr) + '</span></div>';
+      } else if (alertInf.phase === 'SELESAI') {
+        const recTxt = alertInf.isRecentRecovered ? ' • Baru Pulih' : '';
+        statusSubBadge = '<div><span class="etik-status-subbadge etik-subbadge-done">✅ Selesai Sanksi (' + escapeHtml(alertInf.endDateText) + escapeHtml(recTxt) + ')</span></div>';
+      } else if (s.recoveredCount > 0) {
+        statusSubBadge = '<div style="font-size: 0.66rem; color: #1d4ed8; margin-top: 3px; font-weight: 600;">Pulih 1 Thn (' + s.recoveredCount + ' lama)</div>';
+      }
+
       return '<tr style="border-bottom: 1px solid #e2e8f0;">' +
         '<td class="center" style="font-weight: 600; color: #64748b;">' + (startIdx + idx + 1) + '</td>' +
         '<td style="padding: 8px 10px;">' +
@@ -8596,7 +8850,7 @@ function renderEtikMonitoringTable() {
             '<span class="etik-dot ' + s.dotClass + '"></span>' +
             '<span>' + escapeHtml(s.statusLabel) + '</span>' +
           '</span>' +
-          (s.recoveredCount > 0 ? '<div style="font-size: 0.66rem; color: #1d4ed8; margin-top: 3px; font-weight: 600;">Pulih 1 Thn (' + s.recoveredCount + ' lama)</div>' : '') +
+          statusSubBadge +
         '</td>' +
         '<td class="center">' +
           '<div class="etik-aksi-inline">' +

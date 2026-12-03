@@ -7581,3 +7581,169 @@ html.is-public-biodata-mode body {
     font-size: 1.2rem;
   }
 }
+
+/* Banner Peringatan Sanksi Aktif & Selesai Sanksi + Lencana Lintas Menu (v1.2.17) */
+.etik-sanction-alert-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.15rem;
+}
+.etik-alert-card {
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.etik-alert-card-active {
+  background: linear-gradient(135deg, #fff1f2 0%, #fffbeb 100%);
+  border-color: #fecdd3;
+  border-left: 4px solid #dc2626;
+}
+.etik-alert-card-done {
+  background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%);
+  border-color: #bbf7d0;
+  border-left: 4px solid #16a34a;
+}
+.etik-alert-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+.etik-alert-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.etik-alert-card-active .etik-alert-title { color: #991b1b; }
+.etik-alert-card-done .etik-alert-title { color: #166534; }
+.etik-alert-count {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.etik-alert-card-active .etik-alert-count {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+.etik-alert-card-done .etik-alert-count {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+.etik-alert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+.etik-alert-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  text-align: left;
+}
+.etik-alert-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.1);
+}
+.etik-alert-chip-skorsing {
+  background: #ffffff;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+.etik-alert-chip-sp {
+  background: #ffffff;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+.etik-alert-chip-nonaktif {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+}
+.etik-alert-chip-done {
+  background: #ffffff;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.etik-alert-chip-meta {
+  font-size: 0.66rem;
+  font-weight: 600;
+  opacity: 0.88;
+}
+.etik-status-subbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.etik-subbadge-active {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+.etik-subbadge-sp {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+.etik-subbadge-done {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.etik-mini-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-family: var(--font-body);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: filter 0.14s ease;
+  white-space: nowrap;
+}
+.etik-mini-alert:hover { filter: brightness(0.95); }
+.etik-mini-alert-skorsing {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+.etik-mini-alert-sp {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+.etik-mini-alert-nonaktif {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #334155;
+}
+.etik-mini-alert-done {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
