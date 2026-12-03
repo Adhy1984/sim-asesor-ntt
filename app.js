@@ -1520,7 +1520,6 @@ function refreshData(isManual) {
         if (isManual) completeTopProgress();
         if (res && res.success) {
           applyLoadedData(res.data, res.daftarAsesor, res.stats, null, res.dbAsesor);
-          if (isManual) showToast('Data berhasil diperbarui dari Google Sheets');
         } else {
           if (isManual) showToast((res && res.message) ? res.message : 'Gagal memuat data dari server', true);
         }
