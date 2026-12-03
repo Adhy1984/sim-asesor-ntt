@@ -6352,9 +6352,6 @@ function lookupPublicAsesorByNia(e) {
     if (res && res.success && res.asesor) {
       setPubBioLookupMsg('', 'info');
       fillPublicBiodataForm(res.asesor);
-      if (typeof google !== 'undefined' && google.script && google.script.run && res.apiVersion !== 'v1.2.11') {
-        setPubBioLookupMsg('Perhatian Admin: Web App Google Apps Script (code.gs) masih menjalankan versi lama. Harap update code.gs & pilih Deploy -> New version agar seluruh 17 kolom, log sheet, dan email konfirmasi aktif.', 'error');
-      }
     } else {
       const formWrap = document.getElementById('pubBioFormContainer');
       if (formWrap) formWrap.style.display = 'none';
@@ -6441,14 +6438,7 @@ function submitPublicBiodataAsesor(e) {
 
   const onSaveDone = function (res) {
     if (btn) btn.disabled = false;
-    const isUsingRemoteBackend = (typeof google !== 'undefined' && google.script && google.script.run);
     if (res && res.success) {
-      if (isUsingRemoteBackend && res.apiVersion !== 'v1.2.11') {
-        showToast('PERHATIAN ADMIN: Google Apps Script (code.gs) masih versi lama! Harap update code.gs & Deploy -> New version agar semua 17 kolom tersimpan permanen.', true);
-        setPubBioLookupMsg('Backend Google Apps Script belum di-update ke v1.2.11, sehingga kolom baru & log belum tersimpan permanen ke Google Sheets.', 'error');
-        return;
-      }
-
       const savedData = res.asesor ? Object.assign({}, payload, res.asesor) : Object.assign({}, payload);
       const savedTime = res.savedAt || (savedData.lastUpdated) || formatLocalWita();
       savedData.lastUpdated = savedTime;
