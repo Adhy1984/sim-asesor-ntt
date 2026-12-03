@@ -11160,7 +11160,7 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
       'table.detail th { background: #f1f5f9; width: 30%; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.sp-footer-row { margin-top: 18px; display: flex; justify-content: flex-end; break-inside: avoid; page-break-inside: avoid; }' +
       '.ttd-box { width: auto; min-width: 280px; white-space: nowrap; text-align: left; font-size: 10.2pt; line-height: 1.35; flex-shrink: 0; }' +
-      '.ttd-space { height: 56px; }' +
+      '.ttd-space { height: 48px; }' +
       '@media print {' +
         '@page { size: A4 portrait; margin: 13mm 16mm; }' +
         'body { margin: 0 !important; padding: 0 !important; }' +
@@ -11173,7 +11173,7 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
       '<h3>' + judulSurat + '</h3>' +
       '<div class="nomor">Nomor: ' + escapeHtml(targetLog.noSuratSp || '-') + '</div>' +
     '</div>' +
-    '<p>Berdasarkan hasil pemantauan, laporan lapangan, serta kajian kepatuhan terhadap <strong>Kode Etik dan Kode Perilaku Asesor BAN-PDM Tahun 2025</strong>, dengan ini Badan Akreditasi Nasional Pendidikan Anak Usia Dini, Pendidikan Dasar, dan Pendidikan Menengah (BAN-PDM) Provinsi Nusa Tenggara Timur menyampaikan teguran/sanksi tertulis kepada:</p>' +
+    '<p>Berdasarkan hasil pemantauan, laporan lapangan, serta kajian kepatuhan terhadap <strong>Kode Etik dan Perilaku Asesor BAN-PDM Tahun 2025</strong>, dengan ini Badan Akreditasi Nasional Pendidikan Anak Usia Dini, Pendidikan Dasar, dan Pendidikan Menengah (BAN-PDM) Provinsi Nusa Tenggara Timur menyampaikan teguran/sanksi tertulis kepada:</p>' +
     '<table class="meta">' +
       '<tr><td style="width:155px;">Nama Lengkap</td><td style="width:12px;">:</td><td><strong>' + escapeHtml(targetLog.namaAsesor || nama) + '</strong></td></tr>' +
       '<tr><td>NIA Asesor</td><td>:</td><td>' + escapeHtml(targetLog.nia || nia || '-') + '</td></tr>' +
@@ -11195,7 +11195,8 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
     '<div class="sp-footer-row">' +
       '<div class="ttd-box">' +
         'Kupang, ' + tglSurat + '<br>' +
-        'Ketua BAN-PDM Provinsi Nusa Tenggara Timur,' +
+        'BAN-PDM Provinsi Nusa Tenggara Timur,<br>' +
+        'Ketua' +
         '<div class="ttd-space"></div>' +
         '<strong>Dr. Arifin Djenawa, M.Pd</strong>' +
       '</div>' +
