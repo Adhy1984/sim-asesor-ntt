@@ -5490,7 +5490,7 @@ function openEditAsesorModal(niaKey, rowNum, namaKey) {
   setVal('editAsesorNip', cleanField(found.nip));
   setVal('editAsesorKtp', cleanField(found.noKtp));
   setVal('editAsesorTempatLahir', cleanField(found.tempatLahir));
-  setVal('editAsesorTanggalLahir', cleanField(found.tanggalLahir));
+  setVal('editAsesorTanggalLahir', parseDateToIsoYmd(cleanField(found.tanggalLahir)));
   setVal('editAsesorJk', normalizeJkSelect(found.jenisKelamin));
 
   setVal('editAsesorKab', cleanField(found.kabupaten));
@@ -5556,7 +5556,7 @@ function submitEditAsesor(e) {
     nip: getVal('editAsesorNip').replace(/['"`’“”«»]/g, '').trim(),
     noKtp: getVal('editAsesorKtp').replace(/['"`’“”«»]/g, '').trim(),
     tempatLahir: getVal('editAsesorTempatLahir'),
-    tanggalLahir: getVal('editAsesorTanggalLahir'),
+    tanggalLahir: formatIsoYmdToIndo(getVal('editAsesorTanggalLahir')),
     jenisKelamin: getVal('editAsesorJk'),
     kabupaten: kabupaten,
     unitKerja: unitKerja,
@@ -5670,67 +5670,133 @@ function handleProfilBtnClick(btn) {
   openProfilAsesorModal(nia, nama);
 }
 
+const INDO_MONTH_NAMES = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
+const INDO_MONTH_MAP = {
+  'jan': 0, 'januari': 0, 'feb': 1, 'februari': 1, 'mar': 2, 'maret': 2,
+  'apr': 3, 'april': 3, 'mei': 4, 'may': 4, 'jun': 5, 'juni': 5,
+  'jul': 6, 'juli': 6, 'agu': 7, 'agustus': 7, 'aug': 7, 'sep': 8, 'september': 8,
+  'okt': 9, 'oktober': 9, 'oct': 9, 'nop': 10, 'nov': 10, 'november': 10,
+  'des': 11, 'desember': 11, 'dec': 11
+};
+
 /**
- * Menghitung umur asesor secara presisi dari format tanggal lahir (v1.1.04)
+ * Mem-parsing string tanggal berbagai format (YYYY-MM-DD, DD/MM/YYYY, Teks Bulan Indo) menjadi objek Date valid
  */
-function calculateAgeFromDate(val) {
+function parseBiodataDateParts(val) {
   if (!val) return null;
   val = String(val).trim();
   if (!val || val === '-') return null;
 
   let birthDate = null;
-  // Format 1: DD/MM/YYYY atau DD-MM-YYYY (contoh: 08/11/1985)
-  const m1 = val.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+  // Format 1: DD/MM/YYYY atau DD-MM-YYYY (contoh: 25/12/1990)
+  const m1 = val.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
   if (m1) {
     const day = parseInt(m1[1], 10);
     const month = parseInt(m1[2], 10) - 1;
     const year = parseInt(m1[3], 10);
-    birthDate = new Date(year, month, day);
+    const d = new Date(year, month, day);
+    if (d.getFullYear() === year && d.getMonth() === month && d.getDate() === day) birthDate = d;
   }
 
-  // Format 2: YYYY-MM-DD
-  if (!birthDate || isNaN(birthDate.getTime())) {
-    const m2 = val.match(/(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
+  // Format 2: YYYY-MM-DD (ISO standar input type="date")
+  if (!birthDate) {
+    const m2 = val.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
     if (m2) {
       const year = parseInt(m2[1], 10);
       const month = parseInt(m2[2], 10) - 1;
       const day = parseInt(m2[3], 10);
-      birthDate = new Date(year, month, day);
+      const d = new Date(year, month, day);
+      if (d.getFullYear() === year && d.getMonth() === month && d.getDate() === day) birthDate = d;
     }
   }
 
-  // Format 3: Teks nama bulan Indonesia (contoh: 8 November 1985 atau Kupang, 8 November 1985)
-  if (!birthDate || isNaN(birthDate.getTime())) {
-    const MONTH_MAP = {
-      'jan': 0, 'januari': 0, 'feb': 1, 'februari': 1, 'mar': 2, 'maret': 2,
-      'apr': 3, 'april': 3, 'mei': 4, 'may': 4, 'jun': 5, 'juni': 5,
-      'jul': 6, 'juli': 6, 'agu': 7, 'agustus': 7, 'aug': 7, 'sep': 8, 'september': 8,
-      'okt': 9, 'oktober': 9, 'oct': 9, 'nop': 10, 'nov': 10, 'november': 10,
-      'des': 11, 'desember': 11, 'dec': 11
-    };
+  // Format 3: Teks nama bulan Indonesia (contoh: 12 Mei 1982 atau Kupang, 8 November 1985)
+  if (!birthDate) {
     const m3 = val.match(/(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/);
     if (m3) {
       const day = parseInt(m3[1], 10);
       const mStr = m3[2].toLowerCase();
-      const month = MONTH_MAP[mStr];
+      const month = INDO_MONTH_MAP[mStr];
       const year = parseInt(m3[3], 10);
       if (month !== undefined) {
-        birthDate = new Date(year, month, day);
+        const d = new Date(year, month, day);
+        if (d.getFullYear() === year && d.getMonth() === month && d.getDate() === day) birthDate = d;
       }
     }
   }
 
-  // Format 4: Fallback Date parse
-  if (!birthDate || isNaN(birthDate.getTime())) {
+  // Format 4: Fallback Date parse (untuk string Date dari Spreadsheet)
+  if (!birthDate) {
     const parsed = new Date(val);
-    if (!isNaN(parsed.getTime()) && parsed.getFullYear() > 1920 && parsed.getFullYear() < 2025) {
+    if (!isNaN(parsed.getTime()) && parsed.getFullYear() >= 1920 && parsed.getFullYear() <= 2025) {
       birthDate = parsed;
     }
   }
 
+  return birthDate;
+}
+
+/**
+ * Mengonversi tanggal bebas ke format YYYY-MM-DD agar terbaca oleh input type="date"
+ */
+function parseDateToIsoYmd(val) {
+  const d = parseBiodataDateParts(val);
+  if (!d) return '';
+  const yyyy = String(d.getFullYear());
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return yyyy + '-' + mm + '-' + dd;
+}
+
+/**
+ * Mengonversi nilai YYYY-MM-DD dari kalender ke format formal Indonesia ("25 Desember 1990") saat disimpan
+ */
+function formatIsoYmdToIndo(val) {
+  const raw = String(val || '').trim();
+  if (!raw || raw === '-') return '';
+  const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) {
+    const year = parseInt(m[1], 10);
+    const monthIdx = parseInt(m[2], 10) - 1;
+    const day = parseInt(m[3], 10);
+    if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+      return day + ' ' + INDO_MONTH_NAMES[monthIdx] + ' ' + year;
+    }
+  }
+  return raw;
+}
+
+/**
+ * Membuka popup kalender bawaan browser saat kolom tanggal lahir diklik
+ */
+function openBiodataDatePicker(inputEl) {
+  if (!inputEl) return;
+  try {
+    if (typeof inputEl.showPicker === 'function') {
+      inputEl.showPicker();
+    }
+  } catch (err) {
+    // Abaikan jika browser membatasi showPicker
+  }
+}
+
+/**
+ * Menghitung umur asesor secara presisi dari format tanggal lahir (v1.1.04)
+ */
+function calculateAgeFromDate(val) {
+  if (!val) return null;
+  const rawStr = String(val).trim();
+  if (!rawStr || rawStr === '-') return null;
+
+  const birthDate = parseBiodataDateParts(rawStr);
+
   // Format 5: 4 digit tahun saja
   if (!birthDate || isNaN(birthDate.getTime())) {
-    const yearOnly = val.match(/\b(19\d{2}|20[0-1]\d)\b/);
+    const yearOnly = rawStr.match(/\b(19\d{2}|20[0-1]\d)\b/);
     if (yearOnly) {
       const year = parseInt(yearOnly[1], 10);
       const now = new Date();
@@ -5740,15 +5806,13 @@ function calculateAgeFromDate(val) {
     return null;
   }
 
-  if (birthDate && !isNaN(birthDate.getTime())) {
-    const now = new Date();
-    let age = now.getFullYear() - birthDate.getFullYear();
-    const mDiff = now.getMonth() - birthDate.getMonth();
-    if (mDiff < 0 || (mDiff === 0 && now.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    if (age >= 18 && age <= 100) return age;
+  const now = new Date();
+  let age = now.getFullYear() - birthDate.getFullYear();
+  const mDiff = now.getMonth() - birthDate.getMonth();
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < birthDate.getDate())) {
+    age--;
   }
+  if (age >= 18 && age <= 100) return age;
   return null;
 }
 
@@ -6251,7 +6315,7 @@ function fillPublicBiodataForm(a) {
   setV('pubBioNip', cleanVal(a.nip).replace(/['"`’“”«»]/g, '').trim());
   setV('pubBioKtp', cleanVal(a.noKtp).replace(/['"`’“”«»]/g, '').trim());
   setV('pubBioTempatLahir', fallbackTempat);
-  setV('pubBioTanggalLahir', fallbackTgl);
+  setV('pubBioTanggalLahir', parseDateToIsoYmd(fallbackTgl));
   setV('pubBioJk', normalizeJk(a.jenisKelamin));
 
   const setNttKabSelectValue = function (selectId, rawVal) {
@@ -6408,7 +6472,7 @@ function submitPublicBiodataAsesor(e) {
     nip: getV('pubBioNip').replace(/['"`’“”«»]/g, '').trim(),
     noKtp: getV('pubBioKtp').replace(/['"`’“”«»]/g, '').trim(),
     tempatLahir: getV('pubBioTempatLahir'),
-    tanggalLahir: getV('pubBioTanggalLahir'),
+    tanggalLahir: formatIsoYmdToIndo(getV('pubBioTanggalLahir')),
     jenisKelamin: getV('pubBioJk'),
     kabupaten: getV('pubBioKab'),
     unitKerja: unitKerja,
@@ -6452,6 +6516,11 @@ function submitPublicBiodataAsesor(e) {
       const savedData = res.asesor ? Object.assign({}, payload, res.asesor) : Object.assign({}, payload);
       const savedTime = res.savedAt || (savedData.lastUpdated) || formatLocalWita();
       savedData.lastUpdated = savedTime;
+      window._lastSavedPubBioAsesor = savedData;
+
+      // Pertahankan isi form dan snapshot lokal agar langsung siap jika asesor ingin melengkapi data lagi (v1.2.25)
+      const searchNiaInp = document.getElementById('pubBioSearchNia');
+      if (searchNiaInp && payload.nia) searchNiaInp.value = payload.nia;
 
       // Sinkronkan cache lokal jika ada
       const idx = (DB_ASESOR_STATE.asesors || []).findIndex(function (a) {
@@ -6504,7 +6573,25 @@ function submitPublicBiodataAsesor(e) {
   }
 }
 
+function reopenSavedPublicBiodata() {
+  if (window._lastSavedPubBioAsesor) {
+    const searchNiaInp = document.getElementById('pubBioSearchNia');
+    if (searchNiaInp && window._lastSavedPubBioAsesor.nia) {
+      searchNiaInp.value = window._lastSavedPubBioAsesor.nia;
+    }
+    fillPublicBiodataForm(window._lastSavedPubBioAsesor);
+    return;
+  }
+  const inp = document.getElementById('pubBioSearchNia');
+  if (inp && String(inp.value || '').trim().length >= 5) {
+    lookupPublicAsesorByNia();
+  } else {
+    resetPublicBiodataPage();
+  }
+}
+
 function resetPublicBiodataPage() {
+  window._lastSavedPubBioAsesor = null;
   const inp = document.getElementById('pubBioSearchNia');
   if (inp) {
     inp.value = '';

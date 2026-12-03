@@ -3107,7 +3107,7 @@
               </div>
               <div class="edit-field-group">
                 <label for="editAsesorTanggalLahir">Tanggal Lahir</label>
-                <input type="text" id="editAsesorTanggalLahir" class="form-control" placeholder="Contoh: 12 Mei 1980">
+                <input type="date" id="editAsesorTanggalLahir" class="form-control bio-date-input" min="1930-01-01" max="2015-12-31" onclick="openBiodataDatePicker(this)">
               </div>
               <div class="edit-field-group">
                 <label for="editAsesorJk">Jenis Kelamin</label>
@@ -3880,7 +3880,7 @@
             </div>
             <div class="pub-field">
               <label for="pubBioTanggalLahir">Tanggal Lahir</label>
-              <input type="text" id="pubBioTanggalLahir" class="pub-bio-input" placeholder="Contoh: 12 Mei 1982">
+              <input type="date" id="pubBioTanggalLahir" class="pub-bio-input bio-date-input" min="1930-01-01" max="2015-12-31" onclick="openBiodataDatePicker(this)">
             </div>
             <div class="pub-field">
               <label for="pubBioJk">Jenis Kelamin</label>
@@ -4024,7 +4024,8 @@
           </div>
         </div>
         <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem;">
-          <button type="button" class="pub-btn-lookup" onclick="resetPublicBiodataPage()">Cek / Perbarui Data Lainnya</button>
+          <button type="button" id="btnPubBioEditAgain" class="pub-btn-lookup" onclick="reopenSavedPublicBiodata()">Ubah / Lengkapi Kembali Biodata Ini</button>
+          <button type="button" class="pub-btn-secondary" onclick="resetPublicBiodataPage()">Cari NIA Asesor Lain</button>
         </div>
       </section>
 
