@@ -4257,9 +4257,10 @@
       }
     }
 
-    /* Google Sign-In & Login Divider (Model 2 Whitelist - 3D & Animated v1.0.81) */
+    /* Google Sign-In & Login Divider (Model 2 Whitelist - 3D & Animated v1.0.81 + v1.2.21 Fix Jarak Konsisten) */
     .google-login-section {
-      margin-bottom: 0.15rem;
+      margin: 0;
+      padding: 0;
       width: 100%;
       max-width: 100%;
       display: flex;
@@ -4271,11 +4272,11 @@
     }
 
     .google-btn-container {
-      display: inline-flex !important;
+      display: inline-flex;
       justify-content: center !important;
       align-items: center !important;
       margin: 0 auto !important;
-      min-height: 44px;
+      min-height: 0;
       position: relative;
       border-radius: 6px;
       box-sizing: border-box !important;
@@ -4284,6 +4285,11 @@
       transform: translateZ(0);
       animation: googleAuraPulse 3.8s ease-in-out infinite;
       transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .google-btn-container:empty {
+      display: none;
+      min-height: 0;
     }
 
     .google-btn-container:hover {
@@ -4374,7 +4380,7 @@
       display: flex;
       align-items: center;
       width: 100%;
-      margin: 0.75rem 0 0.35rem 0;
+      margin: 0.85rem 0 0.85rem 0;
       color: #94a3b8;
       font-size: 0.72rem;
       text-transform: uppercase;
@@ -4657,11 +4663,11 @@
         font-size: 0.85rem;
       }
       .login-divider {
-        margin: 0.55rem 0 0.25rem 0;
+        margin: 0.75rem 0 0.75rem 0;
         font-size: 0.68rem;
       }
       .google-btn-container {
-        min-height: 38px;
+        min-height: 0;
       }
     }
 
@@ -4784,9 +4790,10 @@
         text-wrap: balance;
       }
 
-      /* Google Sign-In & Login Divider (Mobile 3D & Animated v1.0.81) */
+      /* Google Sign-In & Login Divider (Mobile 3D & Animated v1.0.81 + v1.2.21 Fix Jarak Konsisten) */
     .google-login-section {
-      margin-bottom: 0.5rem;
+      margin: 0;
+      padding: 0;
       width: 100%;
       max-width: 100%;
       display: flex;
@@ -4798,17 +4805,22 @@
     }
 
     .google-btn-container {
-      display: inline-flex !important;
+      display: inline-flex;
       justify-content: center !important;
       align-items: center !important;
       margin: 0 auto !important;
-      min-height: 44px;
+      min-height: 0;
       overflow: visible !important;
       box-sizing: border-box !important;
       cursor: pointer;
       transform: translateZ(0);
       animation: googleAuraPulse 3.8s ease-in-out infinite;
       transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .google-btn-container:empty {
+      display: none;
+      min-height: 0;
     }
 
     .google-btn-container:hover {
@@ -4877,7 +4889,7 @@
       display: flex;
       align-items: center;
       width: 100%;
-      margin: 1.25rem 0 1rem 0;
+      margin: 0.85rem 0 0.85rem 0;
       color: #94a3b8;
       font-size: 0.72rem;
       text-transform: uppercase;

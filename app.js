@@ -760,7 +760,7 @@ function initGoogleSignIn(forceClean) {
 
       if (placeholderBtn) placeholderBtn.style.display = 'none';
       if (gContainer) {
-        gContainer.style.display = 'flex';
+        gContainer.style.display = 'inline-flex';
         gContainer.innerHTML = '';
 
         // Render tombol resmi Google dengan ukuran alami presisi tanpa pemotongan garis (Standar ZettBOT v1.0.80)
@@ -775,9 +775,13 @@ function initGoogleSignIn(forceClean) {
       }
     } catch (err) {
       console.warn('Google Identity initialization error:', err);
-      if (placeholderBtn) placeholderBtn.style.display = 'flex';
+      if (gContainer) gContainer.style.display = 'none';
+      if (placeholderBtn) placeholderBtn.style.display = 'inline-flex';
     }
   } else {
+    // Pastikan wadah iframe tersembunyi selama script GIS belum termuat agar tidak membuat celah kosong
+    if (gContainer) gContainer.style.display = 'none';
+    if (placeholderBtn) placeholderBtn.style.display = 'inline-flex';
     // Retry jika script GIS belum selesai termuat
     setTimeout(function () { initGoogleSignIn(forceClean); }, 500);
   }
