@@ -11158,15 +11158,14 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
       'table.detail tr { break-inside: avoid; page-break-inside: avoid; }' +
       'table.detail th, table.detail td { border: 1px solid #334155; padding: 5px 8px; text-align: left; vertical-align: top; }' +
       'table.detail th { background: #f1f5f9; width: 30%; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
-      '.sp-footer-row { margin-top: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; break-inside: avoid; page-break-inside: avoid; }' +
-      '.sp-footer-web { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #475569; line-height: 1.4; text-align: left; }' +
-      '.ttd-box { width: 250px; text-align: left; font-size: 10.2pt; line-height: 1.35; flex-shrink: 0; }' +
+      '.sp-footer-row { margin-top: 18px; display: flex; justify-content: flex-end; break-inside: avoid; page-break-inside: avoid; }' +
+      '.ttd-box { width: auto; min-width: 280px; white-space: nowrap; text-align: left; font-size: 10.2pt; line-height: 1.35; flex-shrink: 0; }' +
       '.ttd-space { height: 56px; }' +
       '@media print {' +
         '@page { size: A4 portrait; margin: 13mm 16mm; }' +
         'body { margin: 0 !important; padding: 0 !important; }' +
         '.kop-surat-resmi { gap: 12px !important; padding-bottom: 8px !important; margin-bottom: 10px !important; border-bottom: 3px double #0f172a !important; }' +
-        '.sp-footer-row { display: flex !important; justify-content: space-between !important; align-items: flex-end !important; }' +
+        '.sp-footer-row { display: flex !important; justify-content: flex-end !important; }' +
       '}' +
     '</style></head><body>' +
     getOfficialEtikKopHtml('') +
@@ -11194,15 +11193,11 @@ function printEtikSpSurat(nia, nama, specificIdLaporan) {
     '</table>' +
     '<p>Demikian Surat Peringatan / Pemberitahuan Sanksi ini diterbitkan untuk menjadi perhatian dan dilaksanakan sebagaimana mestinya sesuai Pedoman Kode Etik Asesor BAN-PDM yang berlaku. Apabila di kemudian hari terjadi pengulangan pelanggaran, maka akan dikenakan eskalasi sanksi yang lebih berat sesuai ketentuan peraturan organisasi.</p>' +
     '<div class="sp-footer-row">' +
-      '<div class="sp-footer-web">' +
-        '<div style="font-weight:bold;color:#1e293b;">SIM-ASESOR BAN-PDM PROVINSI NTT</div>' +
-        '<div>Laman Web Resmi: <span style="font-weight:bold;color:#1d4ed8;">https://simasesorntt.online</span></div>' +
-      '</div>' +
       '<div class="ttd-box">' +
         'Kupang, ' + tglSurat + '<br>' +
         'Ketua BAN-PDM Provinsi Nusa Tenggara Timur,' +
         '<div class="ttd-space"></div>' +
-        '<strong><u>Dr. Arifin Djenawa, M.Pd</u></strong>' +
+        '<strong>Dr. Arifin Djenawa, M.Pd</strong>' +
       '</div>' +
     '</div>' +
     '<scr' + 'ipt>' +
